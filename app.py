@@ -31306,31 +31306,109 @@ if st.session_state["seccion_activa"] == "administracion":
         st.stop()
 
     st.markdown(
-        '<div class="section-title">⚙️ ADMINISTRACIÓN FAMILY BIKE</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
         """
-        <div class="section-subtitle">
-            Panel de control general. Todos los administradores
-            tienen los mismos permisos.
+        <style>
+        .stApp:has(.fb-admin-terminal) {
+            --fb-bg: #090e0d;
+            --fb-surface: #0e1613;
+            --fb-card: #151f1a;
+            --fb-text: #deebe3;
+            --fb-muted: #a5b8aa;
+            --fb-line: #364b40;
+            --fb-accent: #93f5b1;
+            --fb-admin-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+        }
+        .stApp:has(.fb-admin-terminal) [data-testid="stAppViewContainer"] {
+            background: var(--fb-bg) !important;
+        }
+        [data-testid="stMainBlockContainer"]:has(.fb-admin-terminal) {
+            max-width: 1180px !important;
+        }
+        [data-testid="stMainBlockContainer"]:has(.fb-admin-terminal)
+        :is(h1,h2,h3,h4,p,label,button,input,textarea,a,code,.stat-label,.stat-number),
+        .fb-admin-terminal {
+            font-family: var(--fb-admin-mono) !important;
+        }
+        .fb-admin-terminal {
+            border: 1px solid var(--fb-line);
+            border-left: 3px solid var(--fb-accent);
+            border-radius: 4px;
+            background: var(--fb-surface);
+            padding: clamp(14px, 3vw, 26px);
+        }
+        .fb-admin-terminal .fb-admin-path {
+            color: var(--fb-accent) !important;
+            -webkit-text-fill-color: var(--fb-accent) !important;
+            font-size: .82rem;
+            overflow-wrap: anywhere;
+        }
+        .fb-admin-terminal h1 {
+            padding: .4rem 0 0;
+            margin: 0;
+            font-size: clamp(1.3rem, 4vw, 2rem);
+            line-height: 1.2;
+        }
+        .stApp:has(.fb-admin-terminal) div[data-testid="stButton"] button[kind="secondary"],
+        .stApp:has(.fb-admin-terminal) :is(.stFormSubmitButton button, .stLinkButton a) {
+            border-radius: 4px !important;
+            min-height: 42px !important;
+            padding: 6px 12px !important;
+        }
+        .stApp:has(.fb-admin-terminal) div[data-testid="stButton"] button[kind="secondary"]:hover {
+            background: #23372b !important;
+        }
+        .stApp:has(.fb-admin-terminal) .st-key-volver_menu button {
+            width: auto !important;
+        }
+        .stApp:has(.fb-admin-terminal) :is([data-testid="stExpander"], [data-testid="stForm"],
+        [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stFileUploaderDropzone"],
+        .stat-box, .news-card) {
+            border-radius: 4px !important;
+        }
+        .stApp:has(.fb-admin-terminal) :is(input,textarea,[data-baseweb="select"] > div) {
+            background: var(--fb-card) !important;
+            border-radius: 4px !important;
+        }
+        .stApp:has(.fb-admin-terminal) [role="tablist"] {
+            border-bottom: 1px solid var(--fb-line);
+        }
+        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"] {
+            padding-inline: .75rem;
+            min-height: 42px;
+            white-space: nowrap;
+        }
+        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"][aria-selected="true"] {
+            background: var(--fb-surface) !important;
+        }
+        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"][aria-selected="true"] p {
+            color: var(--fb-accent) !important;
+            -webkit-text-fill-color: var(--fb-accent) !important;
+        }
+        .stApp:has(.fb-admin-terminal) :is(button, a):focus-visible {
+            outline: 2px solid var(--fb-accent);
+            outline-offset: 2px;
+        }
+        .stApp:has(.fb-admin-terminal) .footer { display: none; }
+        </style>
+        <div class="fb-admin-terminal">
+            <div class="fb-admin-path" aria-hidden="true">C:&#92;FAMILYBIKE&#92;ADMIN&gt;_</div>
+            <h1>Consola de administración</h1>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
     (
         tab_rutas, tab_usuarios, tab_garajes,
         tab_quedadas, tab_noticias, tab_admins, tab_correo,
     ) = st.tabs([
-        "🗺️ RUTAS PENDIENTES",
-        "👥 USUARIOS",
-        "🏍️ GARAJES",
-        "📅 QUEDADAS",
-        "📢 NOTICIAS",
-        "👑 ADMINISTRADORES",
-        "📧 ENVIAR CORREO",
+        "Rutas",
+        "Usuarios",
+        "Garajes",
+        "Quedadas",
+        "Noticias",
+        "Administradores",
+        "Enviar correo",
     ])
 
     with tab_correo:
