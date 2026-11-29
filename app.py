@@ -28665,7 +28665,7 @@ def cargar_trazados(claves):
 def mostrar_mapa_ruta(ruta, trazados, alto=220):
     trazado = trazados.get(fb_clave_ruta(ruta))
     if not trazado:
-        st.markdown('<div class="fb-mapa-pendiente">Trayecto pendiente de cargar</div>', unsafe_allow_html=True)
+        st.markdown('<div class="fb-mapa-pendiente">Esta ruta aún no tiene un trazado GPX</div>', unsafe_allow_html=True)
         return
     try:
         coordenadas = json.dumps(normalizar_trazado(trazado["segmentos"]), separators=(",", ":"), allow_nan=False)
@@ -28755,11 +28755,27 @@ def editar_trazado_admin():
         return
 
     por_clave = {fb_clave_ruta(ruta): ruta for ruta in rutas_publicadas}
-    with st.form("fb_formulario_gpx", clear_on_submit=True):
-        clave = st.selectbox(
-            "Ruta publicada", list(por_clave),
-            format_func=lambda valor: f"{por_clave[valor]['nombre']} · {valor}",
-        )
+    clave = st.selectbox(
+        "Ruta publicada", list(por_clave),
+        format_func=lambda valor: f"{por_clave[valor]['nombre']} · {valor}",
+    )
+    ruta = por_clave[clave]
+    enlace = ruta.get("url")
+    if not enlace and clave.startswith("propuesta:"):
+        try:
+            filas = (
+                supabase.table("familybike_rutas_propuestas").select("url")
+                .eq("id", ruta["id"]).eq("estado", "aprobada").limit(1).execute()
+            ).data or []
+            enlace = filas[0].get("url") if filas else None
+        except Exception:
+            enlace = None
+    if enlace_google_maps_valido(enlace):
+        st.link_button("Ver recorrido original en Google Maps", enlace)
+    if clave not in cargar_trazados((clave,)):
+        st.info("Esta ruta está publicada sin mapa. Puedes añadir su recorrido aquí.")
+
+    with st.form(f"fb_formulario_gpx_{clave}", clear_on_submit=False):
         archivo = st.file_uploader("Archivo GPX", type=["gpx"])
         guardar = st.form_submit_button("Guardar mapa")
         if guardar:
@@ -29736,7 +29752,7 @@ if st.session_state["seccion_activa"] == "rutas":
             "Comparte una ruta que hayas realizado. No se publicará "
             "hasta que un administrador la apruebe."
         )
-        with st.form("form_proponer_ruta", clear_on_submit=True):
+        with st.form("form_proponer_ruta", clear_on_submit=False):
             nombre_propuesto = st.text_input(
                 "Nombre de la ruta", max_chars=120,
                 placeholder="Ej.: Ruta por la Sierra de Cádiz"
@@ -29748,8 +29764,8 @@ if st.session_state["seccion_activa"] == "rutas":
             descripcion_propuesta = st.text_area(
                 "Descripción (opcional)", max_chars=1000
             )
-            archivo_gpx_propuesto = st.file_uploader("Archivo GPX (opcional)", type=["gpx"])
-            st.caption("Si adjuntas un GPX, su recorrido será visible en el mapa cuando se apruebe la ruta.")
+            archivo_gpx_propuesto = st.file_uploader("Archivo GPX del recorrido", type=["gpx"])
+            st.caption("Adjunta el GPX que dibujará el recorrido en OpenStreetMap cuando se apruebe. El enlace sirve para abrirlo en Google Maps.")
             enviar_propuesta = st.form_submit_button(
                 "ENVIAR PARA REVISIÓN", use_container_width=True
             )
@@ -29759,6 +29775,8 @@ if st.session_state["seccion_activa"] == "rutas":
                 st.error("Escribe un nombre de al menos 3 caracteres.")
             elif not enlace_google_maps_valido(enlace_propuesto):
                 st.error("Introduce un enlace HTTPS válido de Google Maps.")
+            elif archivo_gpx_propuesto is None:
+                st.error("Adjunta el archivo GPX del recorrido para enviar la ruta.")
             else:
                 try:
                     propuesta = {
@@ -29766,9 +29784,8 @@ if st.session_state["seccion_activa"] == "rutas":
                         "nombre": nombre_propuesto.strip(),
                         "url": enlace_propuesto.strip(),
                         "descripcion": descripcion_propuesta.strip(),
+                        "trazado_gpx": leer_trazado_gpx(archivo_gpx_propuesto.getvalue()),
                     }
-                    if archivo_gpx_propuesto is not None:
-                        propuesta["trazado_gpx"] = leer_trazado_gpx(archivo_gpx_propuesto.getvalue())
                     supabase.table("familybike_rutas_propuestas").insert(propuesta).execute()
                     st.success("Ruta enviada. Está pendiente de aprobación.")
                 except ValueError as error:
@@ -31339,7 +31356,7 @@ if st.session_state["seccion_activa"] == "administracion":
         try:
             pendientes = (
                 supabase.table("familybike_rutas_propuestas")
-                .select("id,nombre,url,descripcion,usuario_id,created_at")
+                .select("id,nombre,url,descripcion,usuario_id,created_at,trazado_gpx")
                 .eq("estado", "pendiente")
                 .order("created_at")
                 .execute()
@@ -31355,17 +31372,45 @@ if st.session_state["seccion_activa"] == "administracion":
                     st.caption(f"Usuario: {propuesta['usuario_id']}")
                     if enlace_google_maps_valido(propuesta["url"]):
                         st.link_button("ABRIR GOOGLE MAPS", propuesta["url"])
+                    try:
+                        normalizar_trazado(propuesta.get("trazado_gpx"))
+                        tiene_gpx = True
+                    except ValueError:
+                        tiene_gpx = False
+
+                    gpx_revision = None
+                    if tiene_gpx:
+                        st.caption("Esta propuesta incluye el trazado GPX.")
+                    else:
+                        gpx_revision = st.file_uploader(
+                            "Adjunta el GPX para aprobar esta ruta",
+                            type=["gpx"],
+                            key=f"fb_gpx_revision_{propuesta['id']}",
+                        )
+
                     col_aprobar, col_rechazar = st.columns(2)
                     with col_aprobar:
-                        if st.button("✅ APROBAR", key=f"aprobar_{propuesta['id']}",
-                                     use_container_width=True):
+                        if st.button(
+                            "✅ APROBAR", key=f"aprobar_{propuesta['id']}",
+                            disabled=not tiene_gpx and gpx_revision is None,
+                            use_container_width=True,
+                        ):
                             try:
-                                supabase.table("familybike_rutas_propuestas").update(
-                                    {"estado": "aprobada"}
-                                ).eq("id", propuesta["id"]).eq(
-                                    "estado", "pendiente"
-                                ).execute()
-                                st.rerun()
+                                cambios = {"estado": "aprobada"}
+                                if gpx_revision is not None:
+                                    cambios["trazado_gpx"] = leer_trazado_gpx(gpx_revision.getvalue())
+                                respuesta = (
+                                    supabase.table("familybike_rutas_propuestas").update(cambios)
+                                    .eq("id", propuesta["id"]).eq("estado", "pendiente").execute()
+                                )
+                                if respuesta.data:
+                                    cargar_rutas_publicas.clear()
+                                    cargar_trazados.clear()
+                                    st.rerun()
+                                else:
+                                    st.warning("La propuesta ya se revisó o no tienes permisos para actualizarla.")
+                            except ValueError as error:
+                                st.error(str(error))
                             except Exception as error:
                                 st.error(f"No se pudo aprobar: {error}")
                     with col_rechazar:
