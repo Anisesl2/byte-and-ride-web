@@ -1321,7 +1321,7 @@ def cargar_noticias_activas():
     respuesta = (
         supabase.table("familybike_noticias")
         .select(
-            "id,titulo,contenido,activo,fijado,created_at"
+            "id,titulo,contenido,cartel_webp,activo,fijado,created_at"
         )
         .eq("activo", True)
         .order("fijado", desc=True)
@@ -1330,6 +1330,62 @@ def cargar_noticias_activas():
     )
 
     return respuesta.data or []
+
+
+def preparar_cartel_noticia(archivo):
+    if archivo.size > 5 * 1024 * 1024:
+        raise ValueError("El cartel supera el máximo de 5 MB.")
+
+    try:
+        with Image.open(archivo) as original:
+            if original.format not in {"PNG", "JPEG", "WEBP"}:
+                raise ValueError("Usa un cartel JPG, PNG o WebP.")
+            if original.width * original.height > 20_000_000:
+                raise ValueError("Reduce las dimensiones del cartel e inténtalo de nuevo.")
+            cartel = ImageOps.exif_transpose(original).convert("RGBA")
+    except (OSError, Image.DecompressionBombError) as error:
+        raise ValueError("No se ha podido leer el cartel. Prueba con otra imagen.") from error
+
+    cartel.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    salida = BytesIO()
+    cartel.save(salida, format="WEBP", quality=82)
+    if salida.tell() > 600_000:
+        raise ValueError("El cartel sigue siendo demasiado pesado. Reduce su tamaño e inténtalo de nuevo.")
+    return base64.b64encode(salida.getvalue()).decode("ascii")
+
+
+def mostrar_cartel_noticia(noticia):
+    cartel = noticia.get("cartel_webp")
+    if cartel:
+        try:
+            imagen = base64.b64decode(cartel, validate=True)
+            st.image(imagen, width=560)
+        except (ValueError, OSError):
+            st.caption("El cartel de esta noticia no está disponible.")
+
+
+def mostrar_noticias_inicio():
+    try:
+        noticias = cargar_noticias_activas()
+    except Exception:
+        return
+
+    if noticias:
+        st.markdown(
+            '<h2 class="section-title">📢 NOTICIAS FAMILY BIKE</h2>',
+            unsafe_allow_html=True,
+        )
+
+    for noticia in noticias:
+        with st.container(border=True):
+            titulo = escapar(noticia.get("titulo"))
+            contenido = escapar(noticia.get("contenido"))
+            st.markdown(
+                f'<h3 class="news-title">{titulo}</h3>'
+                f'<div style="white-space:pre-wrap;">{contenido}</div>',
+                unsafe_allow_html=True,
+            )
+            mostrar_cartel_noticia(noticia)
 
 
 def eliminar_quedada_completa(quedada):
@@ -29025,56 +29081,6 @@ def leer_portada():
     return contenido
 
 
-def editar_portada_publica():
-    st.subheader("Portada pública")
-    try:
-        actual = leer_portada()
-    except Exception:
-        st.error("No se pudo cargar la configuración de la portada. Comprueba que la tabla y sus permisos estén instalados en Supabase.")
-        return
-
-    with st.form("fb_editor_portada"):
-        cambios = {}
-        for campo, (etiqueta, valor, limite) in PORTADA_TEXTOS.items():
-            entrada = st.text_area if campo in ("titulo", "descripcion") else st.text_input
-            cambios[campo] = entrada(
-                etiqueta, value=actual.get(campo, valor), max_chars=limite, key=f"fb_portada_{campo}"
-            ).strip()
-
-        st.caption("Deja una URL vacía para usar el recurso original.")
-        for campo, (etiqueta, _) in PORTADA_ENLACES.items():
-            cambios[campo] = st.text_input(
-                etiqueta, value=actual.get(campo, ""), max_chars=2048, key=f"fb_portada_{campo}"
-            ).strip()
-
-        for campo, etiqueta in PORTADA_VISIBILIDAD.items():
-            cambios[campo] = st.checkbox(etiqueta, value=actual.get(campo, True), key=f"fb_portada_{campo}")
-        guardar = st.form_submit_button("Publicar cambios", type="primary")
-
-    if not guardar:
-        return
-
-    for campo, (etiqueta, _, _) in PORTADA_TEXTOS.items():
-        if not cambios[campo]:
-            st.error(f"Completa el campo «{etiqueta}».")
-            return
-
-    for campo, (etiqueta, _) in PORTADA_ENLACES.items():
-        if cambios[campo] and not enlace_portada_valido(campo, cambios[campo]):
-            st.error(f"Revisa «{etiqueta}». Usa una URL HTTPS válida y un enlace chat.whatsapp.com para la comunidad.")
-            return
-
-    try:
-        respuesta = supabase.table("familybike_portada").upsert({"id": 1, "contenido": cambios}).execute()
-        if not respuesta.data:
-            st.error("Supabase no confirmó la publicación de los cambios.")
-            return
-    except Exception:
-        st.error("No se pudieron publicar los cambios. Comprueba la conexión y los permisos de administrador.")
-        return
-    st.success("Portada actualizada.")
-
-
 if not autenticado:
 
     pegatina_publica = id_pegatina_compartida()
@@ -29140,6 +29146,8 @@ if not autenticado:
             '</svg></a>',
             unsafe_allow_html=True,
         )
+
+    mostrar_noticias_inicio()
 
     with st.container(key="fb_catalogo_publico"):
         st.markdown(f'<h2 class="fb-portada-catalogo" id="catalogo-de-rutas">{textos["catalogo"]}</h2>', unsafe_allow_html=True)
@@ -29679,40 +29687,7 @@ else:
 # =========================================================
 
 if st.session_state["seccion_activa"] == "menu":
-
-    try:
-        noticias_inicio = cargar_noticias_activas()
-
-        if noticias_inicio:
-
-            st.markdown(
-                '<div class="section-title">📢 NOTICIAS FAMILY BIKE</div>',
-                unsafe_allow_html=True
-            )
-
-            for noticia in noticias_inicio:
-
-                titulo_noticia = escapar(noticia.get("titulo"))
-                contenido_noticia = escapar(noticia.get("contenido"))
-
-                st.markdown(
-                    f"""
-                    <div class="news-card">
-                        <div class="news-title">
-                            📢 {titulo_noticia}
-                        </div>
-                        <div style="margin-top:10px; white-space:pre-wrap;">
-                            {contenido_noticia}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-
-    except Exception:
-        # La página principal sigue funcionando si las noticias
-        # no están disponibles temporalmente.
-        pass
+    mostrar_noticias_inicio()
 
 
 # =========================================================
@@ -31329,27 +31304,22 @@ if st.session_state["seccion_activa"] == "administracion":
     )
 
     (
-        tab_rutas, tab_chat, tab_usuarios, tab_garajes,
-        tab_quedadas, tab_noticias, tab_admins, tab_portada, tab_correo,
+        tab_rutas, tab_usuarios, tab_garajes,
+        tab_quedadas, tab_noticias, tab_admins, tab_correo,
     ) = st.tabs([
         "🗺️ RUTAS PENDIENTES",
-        "💬 MODERAR CHAT",
         "👥 USUARIOS",
         "🏍️ GARAJES",
         "📅 QUEDADAS",
         "📢 NOTICIAS",
         "👑 ADMINISTRADORES",
-        "🏠 PORTADA",
         "📧 ENVIAR CORREO",
     ])
 
     with tab_correo:
         panel_admin_comunicados(usuario_id)
 
-    with tab_portada:
-        editar_portada_publica()
-
-    with tab_chat:
+    with tab_rutas:
         with st.expander("⭐ MODERAR COMENTARIOS DE RUTAS"):
             try:
                 comentarios_admin = (supabase.table("familybike_comentarios")
@@ -31363,68 +31333,6 @@ if st.session_state["seccion_activa"] == "administracion":
             except Exception:
                 st.warning("No se han podido cargar los comentarios de las rutas.")
 
-        st.markdown("### 💬 MODERACIÓN DEL CHAT GENERAL")
-        st.caption("Consulta los mensajes recientes y elimina los que incumplan las normas.")
-        try:
-            mensajes_admin = (
-                supabase.table("familybike_chat_mensajes")
-                .select("id,usuario_id,contenido,created_at")
-                .order("created_at", desc=True)
-                .limit(100)
-                .execute()
-            ).data or []
-            st.metric("Mensajes recientes", len(mensajes_admin))
-            autores_ids = list({m["usuario_id"] for m in mensajes_admin if m.get("usuario_id")})
-            autores = {}
-            if autores_ids:
-                perfiles_chat = (
-                    supabase.table("profiles")
-                    .select("id,username")
-                    .in_("id", autores_ids)
-                    .execute()
-                ).data or []
-                autores = {str(p["id"]): p.get("username") or "Motero" for p in perfiles_chat}
-            busqueda_chat = st.text_input(
-                "🔎 Buscar por usuario o contenido", key="admin_chat_busqueda"
-            ).strip().casefold()
-            visibles_chat = [
-                m for m in mensajes_admin
-                if busqueda_chat in (
-                    autores.get(str(m.get("usuario_id")), "Motero") + " "
-                    + (m.get("contenido") or "")
-                ).casefold()
-            ]
-            if not visibles_chat:
-                st.info("No hay mensajes que coincidan con la búsqueda.")
-            for m in visibles_chat:
-                mid = str(m["id"])
-                autor = autores.get(str(m.get("usuario_id")), "Motero")
-                fecha = str(m.get("created_at") or "")[:16].replace("T", " ")
-                with st.container(border=True):
-                    st.markdown(f"**👤 {autor}** · {fecha} UTC")
-                    st.write(m.get("contenido") or "")
-                    confirmar = st.checkbox(
-                        "Confirmar eliminación de este mensaje",
-                        key=f"admin_chat_confirmar_{mid}"
-                    )
-                    if st.button(
-                        "🗑️ Eliminar mensaje", key=f"admin_chat_borrar_{mid}",
-                        disabled=not confirmar, use_container_width=True
-                    ):
-                        try:
-                            # La política RLS de Supabase determina quién puede borrar.
-                            supabase.table("familybike_chat_mensajes").delete().eq(
-                                "id", mid
-                            ).execute()
-                            st.success("Mensaje eliminado.")
-                            st.rerun()
-                        except Exception as error:
-                            st.error(f"No se pudo eliminar el mensaje: {error}")
-        except Exception as error:
-            st.error("No se ha podido cargar la moderación del chat.")
-            st.code(str(error))
-
-    with tab_rutas:
         editar_trazado_admin()
         st.divider()
         st.markdown("### MODERACIÓN DE RUTAS")
@@ -31963,6 +31871,12 @@ if st.session_state["seccion_activa"] == "administracion":
                 placeholder="Escribe aquí el contenido..."
             )
 
+            cartel_noticia_nueva = st.file_uploader(
+                "Cartel de la noticia (opcional)",
+                type=["jpg", "jpeg", "png", "webp"],
+                help="JPG, PNG o WebP de hasta 5 MB.",
+            )
+
             fijar_noticia_nueva = st.checkbox(
                 "Fijar noticia en la parte superior",
                 value=True
@@ -31988,9 +31902,14 @@ if st.session_state["seccion_activa"] == "administracion":
 
                 try:
 
+                    cartel_webp = (
+                        preparar_cartel_noticia(cartel_noticia_nueva)
+                        if cartel_noticia_nueva is not None else None
+                    )
                     supabase.table("familybike_noticias").insert({
                         "titulo": titulo_limpio,
                         "contenido": contenido_limpio,
+                        "cartel_webp": cartel_webp,
                         "activo": True,
                         "fijado": fijar_noticia_nueva,
                         "creado_por": usuario_id,
@@ -32002,10 +31921,14 @@ if st.session_state["seccion_activa"] == "administracion":
                     st.success("Noticia publicada correctamente.")
                     st.rerun()
 
-                except Exception as error:
+                except ValueError as error:
+                    st.error(str(error))
 
-                    st.error("No se ha podido publicar la noticia.")
-                    st.code(str(error))
+                except Exception:
+                    st.error(
+                        "No se ha podido publicar la noticia. Comprueba la conexión "
+                        "y que la tabla de noticias esté actualizada en Supabase."
+                    )
 
         st.divider()
         st.markdown("### GESTIONAR NOTICIAS PUBLICADAS")
@@ -32015,7 +31938,7 @@ if st.session_state["seccion_activa"] == "administracion":
             respuesta_todas_noticias = (
                 supabase.table("familybike_noticias")
                 .select(
-                    "id,titulo,contenido,activo,fijado,"
+                    "id,titulo,contenido,cartel_webp,activo,fijado,"
                     "creado_por,created_at,updated_at"
                 )
                 .order("created_at", desc=True)
@@ -32045,6 +31968,8 @@ if st.session_state["seccion_activa"] == "administracion":
                     with st.expander(
                         f"📢 {noticia.get('titulo')} · {estado_noticia}"
                     ):
+
+                        mostrar_cartel_noticia(noticia)
 
                         with st.form(
                             f"form_editar_noticia_{noticia_id}"
