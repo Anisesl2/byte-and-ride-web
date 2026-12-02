@@ -28947,21 +28947,47 @@ st.markdown("""
     border-radius:999px; border:1px solid #ffffff69; background:#12191abf; color:#fff!important;
 }
 .fb-portada-cuenta:hover {background:#2d3838}
-.fb-portada-texto {max-width:580px; padding:47px 0 12px}
+.fb-portada-presentacion {
+    display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, .55fr);
+    gap:clamp(16px, 4vw, 56px); align-items:end; padding:40px 0 6px;
+}
+.fb-portada-texto {max-width:640px}
+.fb-rutas-portada .fb-portada-etiqueta {
+    margin:0 0 12px; color:#f4d568; font-size:.86rem; font-weight:800;
+    letter-spacing:.09em; text-transform:uppercase;
+}
+.fb-rutas-portada .fb-portada-explorar.fb-portada-unirse, .fb-rutas-portada .fb-portada-explorar.fb-portada-unirse:visited {
+    background:#f4d568; border-color:#f4d568; color:#1b201d!important;
+}
+.fb-rutas-portada .fb-portada-explorar.fb-portada-unirse:hover {background:#ffe492}
+.fb-portada-muro {
+    display:flex; flex-direction:column; align-items:flex-start; gap:9px;
+    padding:clamp(14px, 2.4vw, 26px); border:1px solid #ffffff48; border-radius:16px;
+    background:
+        repeating-linear-gradient(0deg,#101113 0 2px,transparent 2px 32px),
+        conic-gradient(from 90deg at 2px 50%,transparent 0 50%,#101113 0 75%,transparent 0) 0 0 / 112px 64px,
+        conic-gradient(from 90deg at 2px 50%,transparent 0 25%,#101113 0 50%,transparent 0) 56px 0 / 112px 64px,
+        linear-gradient(135deg,#343337,#222226);
+}
+.fb-portada-muro span {
+    display:inline-block; padding:5px 9px; border-radius:6px; background:#f4d568;
+    color:#1b201d; font-size:.78rem; font-weight:800; transform:rotate(-3deg);
+}
+.fb-portada-muro strong {color:#fff; font-size:clamp(1.05rem, 2.4vw, 1.65rem); line-height:1.15}
+.fb-portada-muro small {color:#f0f1e9; font-weight:600}
+.fb-portada-muro:hover {border-color:#f4d568}
+.fb-portada-proponer {display:inline-block; margin-top:12px; color:#f4d568!important}
+.fb-portada-proponer:hover {text-decoration:underline}
 .fb-rutas-portada h1 {
-    color:#fff; margin:0; padding:0; font-size:clamp(2.65rem, 6.5vw, 5.5rem);
+    color:#fff; margin:0; padding:0; font-size:clamp(2.15rem, 5.2vw, 4.65rem);
     line-height:.96; font-weight:850; letter-spacing:-.055em;
 }
-.fb-rutas-portada p {max-width:34ch; color:#f0f1e9; margin:20px 0 24px; line-height:1.5; font-size:clamp(1rem, 2vw, 1.15rem)}
+.fb-rutas-portada p {max-width:48ch; color:#f0f1e9; margin:20px 0 24px; line-height:1.5; font-size:clamp(1rem, 2vw, 1.15rem)}
 .fb-rutas-portada .fb-portada-explorar, .fb-rutas-portada .fb-portada-explorar:visited {
     display:inline-flex; gap:12px; align-items:center; padding:7px 9px 7px 14px; min-height:46px;
     border:1px solid #ffffff48; border-radius:11px; background:#101719dc; color:#fff!important;
 }
 .fb-rutas-portada .fb-portada-explorar:hover {background:#26302f; border-color:#f4d568}
-.fb-portada-explorar .fb-explorar-flecha {
-    display:grid; place-items:center; width:32px; height:32px; border-radius:7px;
-    background:#f4d568; color:#1b201d!important; font-size:1.15rem; line-height:1;
-}
 .st-key-fb_menu_miembros {
     padding:clamp(12px, 3vw, 26px); background:#192124;
     border:1px solid #736743; border-radius:18px; margin-bottom:18px;
@@ -28998,7 +29024,6 @@ st.markdown("""
         justify-content:space-between; gap:5px; min-width:0; padding:6px;
         font-size:clamp(.73rem, 3.3vw, .9rem); line-height:1.2;
     }
-    .fb-portada-acciones .fb-explorar-flecha {width:26px; height:28px; flex-shrink:0}
 }
 .fb-rutas-portada a:focus-visible {outline:3px solid #fff; outline-offset:4px}
 .fb-portada-catalogo {scroll-margin-top:4.5rem; color:#f9f7ed!important; margin:0 0 8px; padding:0}
@@ -29013,7 +29038,7 @@ background:#18332f;border:1px solid #3b5751;border-radius:10px;color:#d9ebe4;tex
  .fb-rutas-portada {min-height:420px; border-radius:18px}
  .fb-rutas-portada img.fb-paisaje {object-position:64% center}
  .fb-rutas-portada::after {background:linear-gradient(0deg,#0a1012fa 0%,#0c12149c 49%,#0c121433 80%)}
- .fb-portada-texto {padding-bottom:6px}
+ .fb-portada-presentacion {grid-template-columns:1fr; padding-top:32px}
  .fb-portada-cuenta {padding-inline:12px; font-size:.875rem}
  .st-key-fb_catalogo_publico [data-testid="stHorizontalBlock"]{flex-wrap:wrap}
  .st-key-fb_catalogo_publico [data-testid="stColumn"]{min-width:min(100%,230px);flex:1 1 230px}
@@ -29035,8 +29060,13 @@ VIDEO_PORTADA_URL = (
 
 
 PORTADA_TEXTOS = {
-    "titulo": ("Título principal", "La carretera\nte espera.", 100),
-    "descripcion": ("Descripción principal", "Descubre rutas en moto compartidas por la comunidad.", 300),
+    "titulo": ("Título principal", "Rutas gratis y quedadas moteras", 100),
+    "descripcion": (
+        "Descripción principal",
+        "Únete a Family Bike, una comunidad abierta a grupos moteros y a quienes ruedan por su cuenta. "
+        "Descubre rutas gratuitas, comparte las tuyas y entérate de las próximas quedadas y eventos.",
+        300,
+    ),
     "catalogo": ("Título del catálogo", "Rutas en moto", 100),
     "acceso": ("Título del acceso con Google", "Entra en Family Bike", 100),
     "android": ("Título del bloque de Android", "📱 Family Bike para Android", 100),
@@ -29116,6 +29146,14 @@ if not autenticado:
     except Exception:
         portada = {}
 
+    textos_anteriores = {
+        "titulo": "La carretera te espera.",
+        "descripcion": "Descubre rutas en moto compartidas por la comunidad.",
+    }
+    for campo, anterior in textos_anteriores.items():
+        if " ".join(portada.get(campo, "").split()) == anterior:
+            portada.pop(campo)
+
     textos = {
         campo: html.escape(portada.get(campo, valor))
         for campo, (_, valor, _) in PORTADA_TEXTOS.items()
@@ -29141,12 +29179,19 @@ if not autenticado:
         f'<img src="{LOGO_URL}" alt="Family Bike">'
         '<a class="fb-portada-cuenta" href="#entra-en-family-bike">Iniciar sesión</a>'
         '</div>'
-        f'<div class="fb-portada-texto"><h1>{titulo_portada}</h1>'
+        '<div class="fb-portada-presentacion"><div class="fb-portada-texto">'
+        '<p class="fb-portada-etiqueta">Tu comunidad motera</p>'
+        f'<h1>{titulo_portada}</h1>'
         f'<p>{textos["descripcion"]}</p>'
         '<div class="fb-portada-acciones">'
-        '<a class="fb-portada-explorar" href="#catalogo-de-rutas">Explorar rutas <span class="fb-explorar-flecha" aria-hidden="true">↓</span></a>'
-        f'<a class="fb-portada-explorar" href="{url_proponer_ruta}" target="_blank" rel="noopener noreferrer">Añadir tu ruta <span class="fb-explorar-flecha" aria-hidden="true">+</span></a>'
-        '</div></div></header>',
+        '<a class="fb-portada-explorar fb-portada-unirse" href="#entra-en-family-bike">Únete gratis</a>'
+        '<a class="fb-portada-explorar" href="#catalogo-de-rutas">Ver rutas gratis</a>'
+        '</div>'
+        f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
+        'rel="noopener noreferrer">Compartir mi ruta</a></div>'
+        '<a class="fb-portada-muro" href="#entra-en-family-bike">'
+        '<span>Muro de pegatinas</span><strong>Añade la pegatina de tu grupo</strong>'
+        '<small>Entra para subirla</small></a></div></header>',
         unsafe_allow_html=True,
     )
 
@@ -32009,470 +32054,3 @@ if st.session_state["seccion_activa"] == "administracion":
                 "📢 PUBLICAR NOTICIA",
                 use_container_width=True
             )
-
-        if publicar_noticia:
-
-            titulo_limpio = titulo_noticia_nueva.strip()
-            contenido_limpio = contenido_noticia_nueva.strip()
-
-            if not titulo_limpio or not contenido_limpio:
-
-                st.error(
-                    "Debes introducir un título y un contenido."
-                )
-
-            else:
-
-                try:
-
-                    cartel_webp = (
-                        preparar_cartel_noticia(cartel_noticia_nueva)
-                        if cartel_noticia_nueva is not None else None
-                    )
-                    supabase.table("familybike_noticias").insert({
-                        "titulo": titulo_limpio,
-                        "contenido": contenido_limpio,
-                        "cartel_webp": cartel_webp,
-                        "activo": True,
-                        "fijado": fijar_noticia_nueva,
-                        "creado_por": usuario_id,
-                        "updated_at": datetime.now(
-                            timezone.utc
-                        ).isoformat()
-                    }).execute()
-
-                    st.success("Noticia publicada correctamente.")
-                    st.rerun()
-
-                except ValueError as error:
-                    st.error(str(error))
-
-                except Exception:
-                    st.error(
-                        "No se ha podido publicar la noticia. Comprueba la conexión "
-                        "y que la tabla de noticias esté actualizada en Supabase."
-                    )
-
-        st.divider()
-        st.markdown("### GESTIONAR NOTICIAS PUBLICADAS")
-
-        try:
-
-            respuesta_todas_noticias = (
-                supabase.table("familybike_noticias")
-                .select(
-                    "id,titulo,contenido,cartel_webp,activo,fijado,"
-                    "creado_por,created_at,updated_at"
-                )
-                .order("created_at", desc=True)
-                .execute()
-            )
-
-            todas_noticias = (
-                respuesta_todas_noticias.data or []
-            )
-
-            if not todas_noticias:
-
-                st.info("Todavía no hay noticias publicadas.")
-
-            else:
-
-                for noticia in todas_noticias:
-
-                    noticia_id = noticia.get("id")
-
-                    estado_noticia = (
-                        "ACTIVA"
-                        if noticia.get("activo")
-                        else "INACTIVA"
-                    )
-
-                    with st.expander(
-                        f"📢 {noticia.get('titulo')} · {estado_noticia}"
-                    ):
-
-                        mostrar_cartel_noticia(noticia)
-
-                        with st.form(
-                            f"form_editar_noticia_{noticia_id}"
-                        ):
-
-                            titulo_editado = st.text_input(
-                                "Título",
-                                value=noticia.get("titulo") or "",
-                                key=f"titulo_edit_{noticia_id}"
-                            )
-
-                            contenido_editado = st.text_area(
-                                "Contenido",
-                                value=noticia.get("contenido") or "",
-                                height=150,
-                                key=f"contenido_edit_{noticia_id}"
-                            )
-
-                            noticia_activa_editada = st.checkbox(
-                                "Noticia visible en la página principal",
-                                value=bool(noticia.get("activo")),
-                                key=f"activa_edit_{noticia_id}"
-                            )
-
-                            noticia_fijada_editada = st.checkbox(
-                                "Fijar en la parte superior",
-                                value=bool(noticia.get("fijado")),
-                                key=f"fijada_edit_{noticia_id}"
-                            )
-
-                            guardar_edicion = st.form_submit_button(
-                                "💾 GUARDAR CAMBIOS",
-                                use_container_width=True
-                            )
-
-                        if guardar_edicion:
-
-                            if (
-                                not titulo_editado.strip()
-                                or not contenido_editado.strip()
-                            ):
-
-                                st.error(
-                                    "El título y el contenido son obligatorios."
-                                )
-
-                            else:
-
-                                try:
-
-                                    supabase.table(
-                                        "familybike_noticias"
-                                    ).update({
-                                        "titulo": titulo_editado.strip(),
-                                        "contenido": contenido_editado.strip(),
-                                        "activo": noticia_activa_editada,
-                                        "fijado": noticia_fijada_editada,
-                                        "updated_at": datetime.now(
-                                            timezone.utc
-                                        ).isoformat()
-                                    }).eq(
-                                        "id",
-                                        noticia_id
-                                    ).execute()
-
-                                    st.success("Noticia actualizada.")
-                                    st.rerun()
-
-                                except Exception as error:
-
-                                    st.error(
-                                        "No se ha podido actualizar la noticia."
-                                    )
-                                    st.code(str(error))
-
-                        st.divider()
-
-                        confirmar_eliminar_noticia = st.checkbox(
-                            "Confirmo que quiero eliminar esta noticia",
-                            key=f"confirmar_noticia_{noticia_id}"
-                        )
-
-                        if st.button(
-                            "🗑️ ELIMINAR NOTICIA",
-                            key=f"borrar_noticia_{noticia_id}",
-                            disabled=not confirmar_eliminar_noticia,
-                            use_container_width=True
-                        ):
-
-                            try:
-
-                                supabase.table(
-                                    "familybike_noticias"
-                                ).delete().eq(
-                                    "id",
-                                    noticia_id
-                                ).execute()
-
-                                st.success("Noticia eliminada.")
-                                st.rerun()
-
-                            except Exception as error:
-
-                                st.error(
-                                    "No se ha podido eliminar la noticia."
-                                )
-                                st.code(str(error))
-
-        except Exception as error:
-
-            st.error("No se han podido cargar las noticias.")
-            st.code(str(error))
-
-
-    # =====================================================
-    # ADMINISTRAR ADMINISTRADORES
-    # =====================================================
-
-    with tab_admins:
-
-        st.markdown("### ADMINISTRADORES DE FAMILY BIKE")
-
-        st.write(
-            "Todos los administradores tienen los mismos permisos. "
-            "Puedes añadir o retirar administradores utilizando "
-            "su nombre de usuario."
-        )
-
-        try:
-
-            respuesta_admins = (
-                supabase.table("familybike_admins")
-                .select("user_id,created_at")
-                .execute()
-            )
-
-            lista_admins = respuesta_admins.data or []
-
-            ids_admins = [
-                admin.get("user_id")
-                for admin in lista_admins
-                if admin.get("user_id")
-            ]
-
-            perfiles_admins = {}
-
-            if ids_admins:
-
-                respuesta_perfiles_admins = (
-                    supabase.table("profiles")
-                    .select("id,username")
-                    .in_("id", ids_admins)
-                    .execute()
-                )
-
-                perfiles_admins = {
-                    p["id"]: p
-                    for p in (
-                        respuesta_perfiles_admins.data or []
-                    )
-                }
-
-            st.metric(
-                "Administradores actuales",
-                len(lista_admins)
-            )
-
-            for admin in lista_admins:
-
-                admin_id = admin.get("user_id")
-                perfil_admin = perfiles_admins.get(admin_id, {})
-
-                nombre_admin = (
-                    perfil_admin.get("username")
-                    or "Usuario sin perfil"
-                )
-
-                es_admin_actual = (
-                    str(admin_id) == str(usuario_id)
-                )
-
-                col_nombre, col_id, col_estado = st.columns([2, 2, 1])
-
-                with col_nombre:
-                    st.markdown(
-                        f"**👑 {escapar(nombre_admin)}**"
-                    )
-
-                with col_id:
-                    st.caption(str(admin_id))
-
-                with col_estado:
-                    if es_admin_actual:
-                        st.caption("Tu cuenta")
-
-            st.divider()
-
-            # AÑADIR ADMINISTRADOR
-            st.markdown("#### ➕ AÑADIR ADMINISTRADOR")
-
-            with st.form("form_anadir_admin"):
-
-                username_nuevo_admin = st.text_input(
-                    "Nombre de usuario de la cuenta",
-                    placeholder="Escribe el usuario exacto"
-                )
-
-                anadir_admin = st.form_submit_button(
-                    "AÑADIR ADMINISTRADOR",
-                    use_container_width=True
-                )
-
-            if anadir_admin:
-
-                username_busqueda = (
-                    username_nuevo_admin.strip().lower()
-                )
-
-                if not re.fullmatch(
-                    r"[a-z0-9_]{3,24}",
-                    username_busqueda
-                ):
-
-                    st.error("Introduce un nombre de usuario válido.")
-
-                else:
-
-                    try:
-
-                        respuesta_usuario_admin = (
-                            supabase.table("profiles")
-                            .select("id,username")
-                            .eq("username", username_busqueda)
-                            .maybe_single()
-                            .execute()
-                        )
-
-                        perfil_nuevo_admin = (
-                            respuesta_usuario_admin.data
-                        )
-
-                        if not perfil_nuevo_admin:
-
-                            st.error(
-                                "No se ha encontrado ningún usuario "
-                                "con ese nombre."
-                            )
-
-                        else:
-
-                            nuevo_admin_id = perfil_nuevo_admin["id"]
-
-                            if str(nuevo_admin_id) in [
-                                str(i) for i in ids_admins
-                            ]:
-
-                                st.info(
-                                    "Ese usuario ya es administrador."
-                                )
-
-                            else:
-
-                                supabase.table(
-                                    "familybike_admins"
-                                ).insert({
-                                    "user_id": nuevo_admin_id
-                                }).execute()
-
-                                st.success(
-                                    f"{username_busqueda} ya es "
-                                    "administrador de FAMILY BIKE."
-                                )
-
-                                st.rerun()
-
-                    except Exception as error:
-
-                        st.error(
-                            "No se ha podido añadir el administrador. "
-                            "Comprueba los permisos RLS."
-                        )
-                        st.code(str(error))
-
-            st.divider()
-
-            # ELIMINAR ADMINISTRADOR
-            st.markdown("#### ➖ RETIRAR ADMINISTRADOR")
-
-            if len(lista_admins) <= 1:
-
-                st.warning(
-                    "No puedes eliminar al último administrador."
-                )
-
-            else:
-
-                opciones_eliminar_admin = {}
-
-                for admin in lista_admins:
-
-                    admin_id = admin.get("user_id")
-                    perfil_admin = perfiles_admins.get(admin_id, {})
-
-                    nombre_admin = (
-                        perfil_admin.get("username")
-                        or "Usuario sin perfil"
-                    )
-
-                    etiqueta = (
-                        f"{nombre_admin} "
-                        f"({str(admin_id)[:8]})"
-                    )
-
-                    opciones_eliminar_admin[etiqueta] = admin_id
-
-                admin_seleccionado_label = st.selectbox(
-                    "Selecciona el administrador que quieres retirar",
-                    options=list(opciones_eliminar_admin.keys()),
-                    key="admin_seleccionar_eliminar"
-                )
-
-                admin_seleccionado_id = (
-                    opciones_eliminar_admin[
-                        admin_seleccionado_label
-                    ]
-                )
-
-                confirmar_eliminar_admin = st.checkbox(
-                    "Confirmo que quiero retirar los permisos "
-                    "de esta cuenta.",
-                    key="confirmar_eliminar_admin"
-                )
-
-                if st.button(
-                    "➖ RETIRAR PERMISOS DE ADMINISTRADOR",
-                    disabled=not confirmar_eliminar_admin,
-                    use_container_width=True
-                ):
-
-                    try:
-
-                        (
-                            supabase.table("familybike_admins")
-                            .delete()
-                            .eq("user_id", admin_seleccionado_id)
-                            .execute()
-                        )
-
-                        st.success(
-                            "Los permisos de administrador se han retirado."
-                        )
-
-                        st.rerun()
-
-                    except Exception as error:
-
-                        st.error(
-                            "No se ha podido retirar el administrador. "
-                            "La base de datos también protege al último."
-                        )
-                        st.code(str(error))
-
-        except Exception as error:
-
-            st.error(
-                "No se ha podido consultar la lista de administradores."
-            )
-            st.code(str(error))
-
-
-
-
-# =========================================================
-# PIE DE PÁGINA
-# =========================================================
-
-st.markdown("""
-<div class="footer">
-    <strong>FAMILY BIKE</strong><br><br>
-    CARRETERA · AVENTURA · LIBERTAD<br>
-    © FAMILY BIKE
-</div>
-""", unsafe_allow_html=True)
