@@ -29059,7 +29059,7 @@ background:#18332f;border:1px solid #3b5751;border-radius:10px;color:#d9ebe4;tex
 """, unsafe_allow_html=True)
 
 
-FOTO_PORTADA_URL = "https://images.unsplash.com/photo-1678191255790-7a1f0af3f6ef?auto=format&fit=crop&w=2000&q=85"
+FOTO_PORTADA_URL = "https://images.pexels.com/photos/32540808/pexels-photo-32540808.jpeg?auto=compress&cs=tinysrgb&w=2400"
 
 # Video servido directamente al navegador desde Supabase Storage.
 VIDEO_PORTADA_URL = (
