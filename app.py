@@ -29001,29 +29001,29 @@ st.markdown("""
     border:1px solid #736743; border-radius:18px; margin-bottom:18px;
 }
 .st-key-fb_menu_miembros h2 {color:#fff!important; margin:0; padding:0}
-.st-key-fb_menu_miembros [data-testid="stButton"] button {
-    min-height:64px; border:1px solid #635a41!important; background:#273033!important;
-    color:#fff!important; border-radius:12px; padding:7px 9px;
+/* Un solo estilo para botones internos y enlaces externos del menú. */
+.st-key-fb_menu_miembros.st-key-fb_menu_miembros :is(.stButton > button, .stLinkButton > a, [data-testid="stLinkButton"] a, a[data-testid^="stBaseLinkButton"]) {
+    box-sizing:border-box!important; width:100%!important; height:64px!important; min-height:64px!important;
+    display:flex!important; align-items:center!important; justify-content:center!important;
+    background:#242c36!important; background-image:none!important; border:1px solid var(--fb-line)!important;
+    border-radius:14px!important; padding:8px!important; margin:0!important;
+    color:#fff!important; -webkit-text-fill-color:#fff!important; font-size:13px!important;
+    font-weight:800!important; line-height:1.25!important; text-align:center!important;
+    text-decoration:none!important; box-shadow:none!important; transform:none!important;
 }
-.st-key-fb_menu_miembros [data-testid="stButton"] button p {
-    color:inherit!important; font-weight:800; white-space:normal;
+.st-key-fb_menu_miembros.st-key-fb_menu_miembros :is(.stButton > button, .stLinkButton > a, [data-testid="stLinkButton"] a, a[data-testid^="stBaseLinkButton"]) * {
+    color:#fff!important; -webkit-text-fill-color:#fff!important; font-size:inherit!important;
+    font-weight:800!important; line-height:1.25!important; text-align:center!important;
+    white-space:normal!important; margin:0!important;
 }
-.st-key-fb_menu_miembros [data-testid="stButton"] button:hover,
-.st-key-fb_menu_miembros [data-testid="stButton"] button:focus-visible {
-    border-color:#f4d568!important; background:#353624!important;
-}
-.st-key-fb_menu_miembros .st-key-home_rutas button {
-    background:#f4d568!important; color:#1b201d!important; border-color:#f4d568!important;
-}
-.st-key-fb_menu_miembros .st-key-home_rutas button:hover,
-.st-key-fb_menu_miembros .st-key-home_rutas button:focus-visible {
-    background:#ffe492!important;
+.st-key-fb_menu_miembros.st-key-fb_menu_miembros :is(.stButton > button, .stLinkButton > a, [data-testid="stLinkButton"] a, a[data-testid^="stBaseLinkButton"]):is(:hover,:focus-visible) {
+    background:#303b49!important; border-color:#FFD400!important; color:#fff!important;
+    -webkit-text-fill-color:#fff!important; transform:none!important;
 }
 @media(max-width:640px) {
     .st-key-fb_menu_miembros [data-testid="stHorizontalBlock"] {flex-wrap:nowrap; gap:6px}
     .st-key-fb_menu_miembros [data-testid="stColumn"] {min-width:0; flex:1 1 0}
-    .st-key-fb_menu_miembros [data-testid="stButton"] button {min-height:68px; width:100%; padding:6px 3px}
-    .st-key-fb_menu_miembros [data-testid="stButton"] button p {font-size:.72rem; line-height:1.25}
+    .st-key-fb_menu_miembros.st-key-fb_menu_miembros :is(.stButton > button, .stLinkButton > a, [data-testid="stLinkButton"] a, a[data-testid^="stBaseLinkButton"]) {height:68px!important; min-height:68px!important; padding:6px 3px!important; font-size:11px!important}
 }
 .fb-portada-acciones {display:flex; align-items:stretch; gap:10px}
 @media(max-width:640px) {
@@ -29683,11 +29683,10 @@ a[href*="/Descargas/FAMILYBIKE.apk"]:hover, a[href*="FAMILYBIKE.apk?download="]:
 if st.session_state["seccion_activa"] == "menu":
 
     with st.container(key="fb_menu_miembros"):
-        st.markdown('<style>div[data-testid=stLinkButton] a:is(#fb_override,a[href*=1646146103973952],a[href*=motogp i]){background:#242a35!important;background-image:none!important;color:#fff!important;height:64px!important;min-height:64px!important;border:1px solid #383e48!important;border-radius:14px!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:none!important;padding:0!important;font-weight:800!important}div[data-testid=stLinkButton] a:is(#fb_override,a[href*=1646146103973952],a[href*=motogp i]) *{color:#fff!important;font-size:13px!important;font-weight:800!important}div[data-testid=stLinkButton] a:is(#fb_override,a[href*=1646146103973952],a[href*=motogp i]):hover{background:#303b49!important;border:2px solid #ffdf00!important}</style>', unsafe_allow_html=True)
         st.markdown("## Menú de Family Bike")
         accesos = [
             ("🗺️", "EXPLORAR RUTAS", "rutas", "home_rutas"),
-            ("📅", "QUEDADAS MOTERAS", "quedadas", "home_quedadas"),
+            ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
             ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
             ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
             ("🤝", "COLABORADORES Y EMPRESAS", "colaboradores", "home_colaboradores"),
@@ -29701,7 +29700,7 @@ if st.session_state["seccion_activa"] == "menu":
             for columna, (emoji, titulo, destino, clave) in zip(columnas, accesos[inicio:inicio+3]):
                 with columna:
                     if clave == 'home_quedadas':
-                        st.link_button('📅 NOTICIAS QUEDADAS', 'https://www.facebook.com/groups/1646146103973952/', use_container_width=True)
+                        st.link_button(f'{emoji} {titulo}', 'https://www.facebook.com/groups/1646146103973952/', use_container_width=True)
                         continue
                     if st.button(f"{emoji}\n{titulo}", key=clave, use_container_width=True):
                         if clave == "home_subir":
