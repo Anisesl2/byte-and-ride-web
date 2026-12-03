@@ -29694,6 +29694,7 @@ if st.session_state["seccion_activa"] == "menu":
             ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
             ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
+            ("🎬", "CANALES MOTEROS", "canales", "home_canales"),
         ]
         for inicio in range(0, len(accesos), 3):
             columnas = st.columns(3, gap="small")
@@ -29768,6 +29769,56 @@ if st.session_state["seccion_activa"] == "menu":
 # =========================================================
 # SECCIÓN EXPLORAR RUTAS
 # =========================================================
+
+if st.session_state["seccion_activa"] == "canales":
+    st.markdown("## 🎬 Canales moteros")
+    st.caption("Descubre creadores de la comunidad y comparte tu canal de YouTube.")
+    tabla = supabase.table("familybike_canales_youtube")
+    categorias = ["Motovlogs", "Rutas y viajes", "Mecánica", "Pruebas de motos", "Otros"]
+    try:
+        canales = tabla.select("*").order("created_at", desc=True).execute().data or []
+    except Exception:
+        canales = None
+        st.warning("No se pueden cargar los canales. Comprueba la instalación SQL y los permisos.")
+    if canales is not None:
+        propio = next((c for c in canales if str(c['usuario_id']) == str(usuario_id)), {})
+        with st.expander("✏️ Editar mi canal" if propio else "➕ Añadir mi canal"):
+            with st.form("fb_canal_form"):
+                nombre = st.text_input("Nombre del canal", value=propio.get("nombre", ""), max_chars=100)
+                enlace = st.text_input("Enlace de YouTube", value=propio.get("url", ""), max_chars=300, placeholder="https://www.youtube.com/@MiCanal")
+                descripcion = st.text_area("Descripción", value=propio.get("descripcion", ""), max_chars=500)
+                provincia = st.text_input("Provincia", value=propio.get("provincia", ""), max_chars=80)
+                categoria = st.selectbox("Tipo de contenido", categorias, index=categorias.index(propio['categoria']) if propio.get('categoria') in categorias else 0)
+                if st.form_submit_button("Guardar canal", use_container_width=True):
+                    patron = r"https://(?:www\.|m\.)?youtube\.com/(?:@[^/\s?#]+|(?:channel|c|user)/[A-Za-z0-9_-]+)/?(?:\?[^\s#]*)?"
+                    if not nombre.strip() or not re.fullmatch(patron, enlace.strip()):
+                        st.error("Introduce un nombre y un enlace válido a un canal de YouTube.")
+                    else:
+                        try:
+                            tabla.upsert(dict(usuario_id=usuario_id, nombre=nombre.strip(), url=enlace.strip().split('?')[0].rstrip('/'), descripcion=descripcion.strip(), provincia=provincia.strip(), categoria=categoria), on_conflict="usuario_id").execute()
+                            st.rerun()
+                        except Exception:
+                            st.error("No se pudo guardar el canal. Comprueba los permisos o si el enlace ya está registrado.")
+        buscar = st.text_input("Buscar canales", placeholder="Nombre, provincia o categoría").strip().casefold()
+        visibles = [c for c in canales if buscar in ' '.join(str(c.get(k, '')) for k in ('nombre','provincia','categoria','descripcion')).casefold()]
+        st.caption(f"{len(visibles)} canales encontrados")
+        for inicio in range(0, len(visibles), 2):
+            for columna, canal in zip(st.columns(2), visibles[inicio:inicio+2]):
+                with columna, st.container(border=True):
+                    st.text("▶ " + canal['nombre'])
+                    st.caption(canal['categoria'] + " · " + (canal['provincia'] or "Sin provincia"))
+                    st.text(canal['descripcion'])
+                    if re.fullmatch(r"https://(?:www\.|m\.)?youtube\.com/(?:@[^/\s?#]+|(?:channel|c|user)/[A-Za-z0-9_-]+)/?", canal['url']):
+                        st.link_button("▶ Visitar canal de YouTube", canal['url'], use_container_width=True)
+                    if str(canal['usuario_id']) == str(usuario_id) or es_admin:
+                        with st.expander("Eliminar canal"):
+                            if st.button("Confirmar eliminación", key=f"fb_del_canal_{canal['usuario_id']}"):
+                                try:
+                                    tabla.delete().eq("usuario_id", canal['usuario_id']).execute()
+                                    st.rerun()
+                                except Exception:
+                                    st.error("No se pudo eliminar el canal.")
+
 
 if st.session_state["seccion_activa"] == "rutas":
 
