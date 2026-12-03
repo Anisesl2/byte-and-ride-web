@@ -29705,6 +29705,8 @@ if st.session_state["seccion_activa"] == "menu":
                         st.session_state["seccion_activa"] = destino
                         st.rerun()
 
+        st.link_button("🏁 NOTICIAS MOTOGP", "https://motomundo.net/category/motogp/", use_container_width=True)
+
         if es_admin:
             if st.button("⚙️ ADMINISTRACIÓN FAMILY BIKE", key="home_admin", use_container_width=True):
                 st.session_state["seccion_activa"] = "administracion"
