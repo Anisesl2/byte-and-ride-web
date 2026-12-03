@@ -29700,6 +29700,7 @@ if st.session_state["seccion_activa"] == "menu":
             for columna, (emoji, titulo, destino, clave) in zip(columnas, accesos[inicio:inicio+3]):
                 with columna:
                     if clave == 'home_quedadas':
+                        st.markdown('<style>div[data-testid=stLinkButton]:has(a[href*=1646146103973952]) a{background:#242a35!important;color:#ffffff!important;border:1px solid #383e48!important;border-radius:14px!important;height:64px!important;min-height:64px!important;box-shadow:none!important}div[data-testid=stLinkButton] a[href*=1646146103973952] *{color:#ffffff!important;font-weight:800!important;font-size:13px!important}div[data-testid=stLinkButton] a[href*=1646146103973952]:hover{border-color:#ffdf00!important}</style>', unsafe_allow_html=True)
                         st.markdown('<style>a[href*=1646146103973952]{height:64px!important;min-height:64px!important;background:#242a35!important;border:1px solid #383e48!important;border-radius:14px!important;color:white!important;font-weight:800!important;display:flex!important;align-items:center!important;justify-content:center!important}a[href*=1646146103973952] *{color:white!important;font-weight:800!important;font-size:13px!important}a[href*=1646146103973952]:hover{border-color:#eeff00!important}</style>', unsafe_allow_html=True)
                         st.link_button('📅 NOTICIAS QUEDADAS', 'https://www.facebook.com/groups/1646146103973952/', use_container_width=True)
                         continue
