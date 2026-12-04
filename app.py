@@ -31332,6 +31332,19 @@ if st.session_state["seccion_activa"] == "comunidad":
                             unsafe_allow_html=True
                         )
 
+                        st.markdown(
+                            '<a href="https://www.facebook.com/groups/1646146103973952/" '
+                            'target="_blank" rel="noopener noreferrer" '
+                            'style="display:flex;align-items:center;justify-content:center;'
+                            'background:#1877F2;color:#ffffff !important;'
+                            '-webkit-text-fill-color:#ffffff !important;'
+                            'font-weight:700;text-decoration:none;border-radius:8px;'
+                            'padding:12px 8px;text-align:center;width:100%;box-sizing:border-box;">'
+                            'Compartir foto en Facebook</a>',
+                            unsafe_allow_html=True
+                        )
+                        st.caption("Abre el grupo Family Bike y adjunta tu foto al publicar.")
+
                         if es_mi_perfil:
 
                             st.markdown(
