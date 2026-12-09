@@ -29694,7 +29694,6 @@ if st.session_state["seccion_activa"] == "menu":
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
             ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
             ("🎬", "CANALES MOTEROS", "canales", "home_canales"),
-            ("🔴", "FAMILY BIKE EN DIRECTO", "directo", "home_directo"),
         ]
         for inicio in range(0, len(accesos), 3):
             columnas = st.columns(3, gap="small")
