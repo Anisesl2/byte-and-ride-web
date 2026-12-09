@@ -29686,15 +29686,15 @@ if st.session_state["seccion_activa"] == "menu":
         st.markdown("## Menú de Family Bike")
         accesos = [
             ("🗺️", "EXPLORAR RUTAS", "rutas", "home_rutas"),
-            ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
+            ("📅", "EVENTOS MOTEROS", "quedadas", "home_quedadas"),
             ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
             ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
-            ("🤝", "COLABORADORES Y EMPRESAS", "colaboradores", "home_colaboradores"),
             ("🏍️", "MURO DE PEGATINAS", "grupos", "home_grupos"),
             ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
             ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
             ("🎬", "CANALES MOTEROS", "canales", "home_canales"),
+            ("🔴", "FAMILY BIKE EN DIRECTO", "directo", "home_directo"),
         ]
         for inicio in range(0, len(accesos), 3):
             columnas = st.columns(3, gap="small")
@@ -29769,6 +29769,63 @@ if st.session_state["seccion_activa"] == "menu":
 # =========================================================
 # SECCIÓN EXPLORAR RUTAS
 # =========================================================
+
+if st.session_state["seccion_activa"] == "directo":
+    st.markdown("## 🔴 FAMILY BIKE EN DIRECTO")
+    st.caption("Retransmisión de pantalla para miembros registrados. Sin control remoto.")
+    import hmac
+    config_live = st.secrets.get("livekit", {})
+    live_url = str(config_live.get("url", ""))
+    live_key = str(config_live.get("api_key", ""))
+    live_secret = str(config_live.get("api_secret", ""))
+    live_owner = str(config_live.get("owner_id", ""))
+    if not (live_url.startswith("wss://") and live_key and live_secret and live_owner):
+        st.info("La sala de directos todavía no está configurada.")
+    else:
+        # Verificar la identidad de esta sesión, sin usar la sesión global del cliente.
+        try:
+            live_user = supabase.auth.get_user(st.session_state["access_token"]).user
+            if not live_user or str(live_user.id) != str(usuario_id):
+                raise ValueError("Identidad no válida")
+        except Exception:
+            st.warning("Vuelve a iniciar sesión con Google para entrar al directo.")
+            st.stop()
+        live_publish = str(live_user.id) == live_owner
+        def live_b64(data):
+            return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+        now_live = int(time_module.time())
+        live_identity = str(live_user.id) + "-" + secrets.token_hex(8)
+        claims_live = {"iss": live_key, "sub": live_identity, "nbf": now_live-5,
+                       "exp": now_live+600, "video": {"roomJoin": True,
+                       "room": "familybike-directo", "canSubscribe": True,
+                       "canPublish": live_publish, "canPublishData": False}}
+        if live_publish:
+            claims_live["video"]["canPublishSources"] = ["screen_share", "screen_share_audio"]
+        unsigned_live = live_b64(b'{"alg":"HS256","typ":"JWT"}') + "." + live_b64(json.dumps(claims_live).encode())
+        token_live = unsigned_live + "." + live_b64(hmac.new(live_secret.encode(), unsigned_live.encode(), hashlib.sha256).digest())
+        live_config_json = json.dumps({"url": live_url, "token": token_live, "publish": live_publish}).replace("<", "\\u003c")
+        live_html = r'''
+<style>body{background:#101010;color:white;font:16px system-ui;margin:0}button{background:#eeff00;color:#111;border:0;border-radius:8px;padding:12px;margin:5px;font-weight:bold;cursor:pointer}button:disabled{opacity:.45}video{width:100%;max-height:490px;background:#000;object-fit:contain}#status{padding:10px}</style>
+<button id="join">Conectar al directo</button><button id="start" hidden disabled>🔴 Emitir mi pantalla</button><button id="stop" hidden disabled>Detener emisión</button><button id="leave" disabled>Salir del directo</button><div id="status">Sin conectar</div><button id="sound" hidden>Activar sonido</button><audio id="pcAudio" autoplay></audio><video id="screen" autoplay playsinline muted controls></video>
+<script type="module">
+import {Room, RoomEvent, Track} from 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/+esm';
+const cfg=__LIVE_CONFIG__, room=new Room(), $=id=>document.getElementById(id), status=t=>$('status').textContent=t;
+let active=null, local=null;
+function show(track){active=track;track.attach($('screen'));status('🔴 En directo');}
+function clear(track){if(active===track){track.detach($('screen'));active=null;$('screen').srcObject=null;status('Esperando emisión');}}
+room.on(RoomEvent.TrackSubscribed,(track,pub)=>{if(pub.source===Track.Source.ScreenShare)show(track);if(pub.source===Track.Source.ScreenShareAudio){track.attach($('pcAudio'));$('sound').hidden=false;$('pcAudio').play().catch(()=>{});}});
+$('sound').onclick=async()=>{try{await room.startAudio();await $('pcAudio').play();}catch(e){status('No se pudo activar el sonido: '+e.message);}};
+room.on(RoomEvent.TrackUnsubscribed,track=>{if(track.kind===Track.Kind.Audio){track.detach($('pcAudio'));$('pcAudio').srcObject=null;$('sound').hidden=true;}else clear(track);});
+room.on(RoomEvent.LocalTrackUnpublished,pub=>{if(pub.track)clear(pub.track);local=null;$('start').disabled=false;$('stop').disabled=true;});
+room.on(RoomEvent.Disconnected,()=>{if(active)clear(active);local=null;$('join').disabled=false;$('start').disabled=true;$('stop').disabled=true;$('leave').disabled=true;status('Desconectado');});
+$('start').hidden=$('stop').hidden=!cfg.publish;
+$('join').onclick=async()=>{ $('join').disabled=true;try{await room.connect(cfg.url,cfg.token);$('leave').disabled=false;$('start').disabled=false;if(!active)status('Conectado. Esperando emisión');}catch(e){status('No se pudo conectar: '+e.message);$('join').disabled=false;}};
+$('start').onclick=async()=>{ $('start').disabled=true;try{await room.localParticipant.setScreenShareEnabled(true,{audio:true});const pub=room.localParticipant.getTrackPublication(Track.Source.ScreenShare);local=pub?.track;if(local)show(local);if(!room.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio))status('En directo sin audio: selecciona Compartir audio al iniciar.');$('stop').disabled=false;}catch(e){status('No se pudo compartir: '+e.message+'. Comprueba los permisos de captura del navegador.');$('start').disabled=false;}};
+$('stop').onclick=async()=>{try{await room.localParticipant.setScreenShareEnabled(false);if(local)clear(local);local=null;$('start').disabled=false;$('stop').disabled=true;}catch(e){status(e.message);}};
+$('leave').onclick=()=>room.disconnect();window.addEventListener('pagehide',()=>room.disconnect());
+</script>'''
+        components.html(live_html.replace("__LIVE_CONFIG__", live_config_json), height=610)
+        st.caption("Si el navegador bloquea la captura dentro de Streamlit, será necesario alojar el emisor en una página HTTPS independiente. No compartas ventanas con contraseñas o datos privados.")
 
 if st.session_state["seccion_activa"] == "canales":
     st.markdown("## 🎬 Canales moteros")
