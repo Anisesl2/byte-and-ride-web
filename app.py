@@ -1842,7 +1842,33 @@ def compartir_pegatina_mural(entrada):
 
 def mostrar_mural_publico(pegatina_id):
     with st.container(key="fb_muro_portada"):
-        st.markdown("## 🏍️ Muro de pegatinas")
+        st.markdown('<h2 id="muro-de-pegatinas">🏍️ Muro de pegatinas</h2>', unsafe_allow_html=True)
+        st.caption("Comparte la pegatina de tu grupo sin registrarte.")
+        if st.session_state.pop("mural_publico_publicado", False):
+            st.success("¡Pegatina publicada!")
+        with st.expander("➕ Subir la pegatina de mi grupo"):
+            with st.form("form_mural_publico", clear_on_submit=False):
+                nombre = st.text_input("Nombre del grupo", max_chars=70)
+                archivo = st.file_uploader("Imagen", type=["png", "jpg", "jpeg", "webp"], help="Máximo 5 MB")
+                publicar = st.form_submit_button("Publicar pegatina", type="primary")
+            if publicar:
+                if len(nombre.strip()) < 2 or archivo is None:
+                    st.warning("Introduce el nombre del grupo y una imagen.")
+                elif time_module.time() - st.session_state.get("mural_ultima_subida", 0) < 60:
+                    st.warning("Espera un minuto antes de publicar otra pegatina.")
+                else:
+                    try:
+                        contenido = preparar_pegatina(archivo)
+                        supabase.rpc("familybike_publicar_pegatina_invitado", {"grupo": nombre.strip(), "imagen": contenido}).execute()
+                    except Exception:
+                        st.error("No se ha podido publicar. Comprueba la imagen y la instalación SQL del muro público.")
+                    else:
+                        st.session_state["mural_ultima_subida"] = time_module.time()
+                        st.session_state["pagina_mural_publico"] = 0
+                        st.session_state["mural_publico_publicado"] = True
+                        if "pegatina" in st.query_params:
+                            del st.query_params["pegatina"]
+                        st.rerun()
         por_pagina = 6
         pagina = st.session_state.get("pagina_mural_publico", 0)
         if pegatina_id and st.button("← Ver todo el muro", key="mural_publico_ver_todo"):
@@ -1887,7 +1913,9 @@ def mostrar_mural_publico(pegatina_id):
                         grid-template: minmax(0, 1fr) / minmax(0, 1fr);
                         place-items: center;
                         overflow: hidden;
-                        padding: clamp(10px, 3vw, 24px);
+                        padding: 5px;
+                        max-width: 150px;
+                        margin: 0 auto;
                         border: 1px solid #454038;
                         border-radius: 14px;
                         background: radial-gradient(ellipse at center, #303238, #16171b);
@@ -1912,12 +1940,12 @@ def mostrar_mural_publico(pegatina_id):
                     """,
                     unsafe_allow_html=True,
                 )
-                for inicio in range(0, len(visibles), 2):
-                    columnas = st.columns(2, gap="small")
-                    for columna, entrada in zip(columnas, visibles[inicio:inicio + 2]):
+                for inicio in range(0, len(visibles), 3):
+                    columnas = st.columns(3, gap="small")
+                    for columna, entrada in zip(columnas, visibles[inicio:inicio + 3]):
                         with columna:
                             mostrar_pegatina_mural(
-                                entrada, mostrar_nombre=False, cuadrada=True,
+                                entrada, mostrar_nombre=True, cuadrada=True,
                             )
                             st.link_button(
                                 "Me gusta",
@@ -29186,207 +29214,28 @@ if not autenticado:
         f'{video_portada}'
         '<div class="fb-portada-nav">'
         f'<img src="{LOGO_URL}" alt="Family Bike">'
-        '<a class="fb-portada-cuenta" href="#entra-en-family-bike">Iniciar sesión</a>'
+        f'<a class="fb-portada-cuenta" href="{html.escape(url_acceso_google, quote=True)}">Iniciar sesión</a>'
         '</div>'
         '<div class="fb-portada-presentacion"><div class="fb-portada-texto">'
         '<p class="fb-portada-etiqueta">Tu comunidad motera</p>'
         f'<h1>{titulo_portada}</h1>'
         f'<p>{textos["descripcion"]}</p>'
         '<div class="fb-portada-acciones">'
-        '<a class="fb-portada-explorar fb-portada-unirse" href="#entra-en-family-bike">Únete gratis</a>'
         '<a class="fb-portada-explorar" href="#catalogo-de-rutas">Ver rutas gratis</a>'
         '</div>'
         f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
         'rel="noopener noreferrer">Compartir mi ruta</a></div>'
-        '<a class="fb-portada-muro" href="#entra-en-family-bike">'
+        '<a class="fb-portada-muro" href="#muro-de-pegatinas">'
         '<span>Muro de pegatinas</span><strong>Añade la pegatina de tu grupo</strong>'
-        '<small>Entra para subirla</small></a></div></header>',
+        '<small>Sube tu pegatina sin registrarte</small></a></div></header>',
         unsafe_allow_html=True,
     )
-
-    if portada.get("mostrar_whatsapp", True):
-        st.markdown(
-            '<a class="fb-whatsapp-comunidad"'
-            f' href="{enlaces["whatsapp"]}"'
-            ' target="_blank" rel="noopener noreferrer"'
-            ' aria-label="Únete a la comunidad Family Bike en WhatsApp"'
-            ' title="Únete a la comunidad Family Bike en WhatsApp">'
-            '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
-            '<path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.41-1.49-.89-.8-1.49-1.78-1.66-2.08-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.35.19 1.86.11.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35zM12.04 21.6h-.01a9.58 9.58 0 0 1-4.89-1.34l-.35-.21-3.64.96.97-3.55-.23-.36a9.58 9.58 0 1 1 8.15 4.5zM20.2 3.81A11.56 11.56 0 0 0 2 17.66L.36 23.64l6.12-1.6a11.56 11.56 0 0 0 5.55 1.41h.01a11.56 11.56 0 0 0 8.16-19.64z"/>'
-            '</svg></a>',
-            unsafe_allow_html=True,
-        )
-
-    mostrar_noticias_inicio()
 
     with st.container(key="fb_catalogo_publico"):
         st.markdown(f'<h2 class="fb-portada-catalogo" id="catalogo-de-rutas">{textos["catalogo"]}</h2>', unsafe_allow_html=True)
         mostrar_catalogo_publico(clave_compartida, error_acceso_google, url_acceso_google)
 
-    with st.container(key="fb_acceso_portada"):
-        st.markdown(
-            f'<h2 id="entra-en-family-bike">{textos["acceso"]}</h2>',
-            unsafe_allow_html=True,
-        )
-        st.caption("Tu cuenta de Google te sirve para entrar o registrarte gratis.")
-        if error_acceso_google:
-            st.error(error_acceso_google)
-        st.link_button(
-            "Continuar con Google",
-            url_acceso_google,
-            use_container_width=True,
-            key="fb_google_login",
-        )
-
-    with st.container(border=True):
-        st.markdown(f'<h3>{textos["android"]}</h3>', unsafe_allow_html=True)
-        st.write("Lleva las rutas, quedadas y la comunidad motera en tu móvil Android.")
-        if isinstance(FAMILYBIKE_APK_URL, str) and FAMILYBIKE_APK_URL.strip().startswith("https://"):
-            st.link_button(
-                "⬇️ Descargar app para Android",
-                FAMILYBIKE_APK_URL.strip(),
-                use_container_width=True,
-                type="primary",
-                key="fb_descargar_android",
-            )
-        else:
-            st.warning("La descarga Android todavía no está configurada.")
-        st.caption("Solo Android · La instalación fuera de Google Play puede mostrar "
-                   "advertencias de seguridad. No desactives Play Protect.")
-
-    # -----------------------------------------------------
-    # ACCESO DIRECTO A FACEBOOK
-    # -----------------------------------------------------
-
-    components.html(
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-            <style>
-                * { box-sizing: border-box; }
-
-                body {
-                    margin: 0;
-                    padding: 10px 0;
-                    background: transparent;
-                    font-family: Arial, sans-serif;
-                }
-
-                .facebook-community {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 14px;
-                    width: 100%;
-                    padding: 15px 18px;
-                    background: #101010;
-                    border: 1px solid #1877F2;
-                    border-radius: 14px;
-                    text-decoration: none;
-                    transition: background 0.2s ease;
-                }
-
-                .facebook-community:hover {
-                    background: #1B1B1B;
-                }
-
-                .facebook-icon {
-                    width: 42px;
-                    height: 42px;
-                    min-width: 42px;
-                    display: block;
-                }
-
-                .facebook-copy {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 4px;
-                    text-align: left;
-                }
-
-                .facebook-title {
-                    color: #FFD400;
-                    font-size: 19px;
-                    font-weight: 800;
-                    letter-spacing: 0.4px;
-                }
-
-                .facebook-subtitle {
-                    color: #C9C9C9;
-                    font-size: 12px;
-                    font-weight: 500;
-                }
-
-                .facebook-arrow {
-                    color: #1877F2;
-                    font-size: 24px;
-                    font-weight: bold;
-                    margin-left: auto;
-                }
-
-                @media (max-width: 600px) {
-                    .facebook-community {
-                        gap: 10px;
-                        padding: 13px 10px;
-                    }
-
-                    .facebook-icon {
-                        width: 36px;
-                        height: 36px;
-                        min-width: 36px;
-                    }
-
-                    .facebook-title { font-size: 16px; }
-                    .facebook-subtitle { font-size: 10px; }
-                }
-            </style>
-        </head>
-
-        <body>
-            <a class="facebook-community"
-               href="https://m.facebook.com/groups/1646146103973952/?ref=share"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="Abrir grupo de Facebook FAMILY BIKE">
-
-                <svg class="facebook-icon"
-                     xmlns="http://www.w3.org/2000/svg"
-                     viewBox="0 0 48 48"
-                     role="img"
-                     aria-label="Facebook">
-
-                    <circle cx="24" cy="24" r="24" fill="#1877F2"/>
-
-                    <path
-                        fill="#FFFFFF"
-                        d="M27.6 40V26.1h4.7l.7-5.4h-5.4v-3.4
-                        c0-1.6.5-2.7 2.7-2.7h2.9v-4.8
-                        c-.5-.1-2.3-.2-4.3-.2
-                        -4.3 0-7.3 2.6-7.3 7.5v3.6h-4.9v5.4h4.9V40z"
-                    />
-                </svg>
-
-                <span class="facebook-copy">
-                    <span class="facebook-title">
-                        ÚNETE A NUESTRA COMUNIDAD
-                    </span>
-                    <span class="facebook-subtitle">
-                        FAMILY BIKE · Grupo oficial de Facebook
-                    </span>
-                </span>
-
-                <span class="facebook-arrow">↗</span>
-            </a>
-        </body>
-        </html>
-        """,
-        height=100,
-        scrolling=False
-    )
+    mostrar_mural_publico(pegatina_publica)
 
     st.markdown("""
     <div class="footer">
@@ -29690,7 +29539,6 @@ if st.session_state["seccion_activa"] == "menu":
             ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
             ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
             ("🤝", "COLABORADORES Y EMPRESAS", "colaboradores", "home_colaboradores"),
-            ("🏍️", "MURO DE PEGATINAS", "grupos", "home_grupos"),
             ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
             ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
