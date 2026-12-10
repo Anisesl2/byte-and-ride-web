@@ -29570,6 +29570,18 @@ st.markdown("""<style>
 .stApp [data-testid="stButton"] button{background:#19192b!important;color:white!important;min-height:42px!important;}
 .stApp [data-testid="stButton"] button p{color:white!important;-webkit-text-fill-color:white!important;}
 .stApp .fb-meta{font:600 13px monospace;letter-spacing:1px;color:#19192b;padding:12px;border:1px solid #19192b;background:#f3efe4;margin:8px 0;}
+
+/* Contraste editorial: conservar superficies oscuras y aclarar el contenido general. */
+.stApp:has(.fb-top) {--fb-text:#19192b;--fb-muted:#62626b;--fb-accent:#a94a12;}
+.stApp:has(.fb-top) :is(.hero,.menu-intro,.route-card,.event-card,.garaje-card,.community-card,.stat-box,.tienda-card,.news-card,.fb-admin-terminal,[data-testid="stExpander"],[data-testid="stAlert"],[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]) {--fb-text:#f5f7fb;--fb-muted:#c5cbd3;--fb-accent:#ffd400;}
+.stApp.stApp .fb-hero,.stApp.stApp .fb-hero h1,.stApp.stApp .fb-hero .fb-kicker {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
+.stApp.stApp .fb-hero .fb-kicker {color:#a94a12!important;-webkit-text-fill-color:#a94a12!important;}
+.stApp.stApp .fb-hero p {color:#45454d!important;-webkit-text-fill-color:#45454d!important;}
+.stApp.stApp .fb-top,.stApp.stApp .fb-card-head {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+.stApp.stApp .fb-top span {color:#f58025!important;-webkit-text-fill-color:#f58025!important;}
+.stApp.stApp .fb-meta {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
+.stApp.stApp [data-testid="stButton"] button,.stApp.stApp [data-testid="stButton"] button * {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+.stApp.stApp [data-testid="stLinkButton"] a,.stApp.stApp [data-testid="stLinkButton"] a * {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
 </style><div class="fb-top">FAMILY<span>BIKE</span> / COMUNIDAD MOTERA</div>""",unsafe_allow_html=True)
 nav_items = [("Inicio","menu"),("Rutas","rutas"),("Mi garaje","garaje"),("Comunidad","comunidad"),("Pegatinas","grupos")]
 for nav_col, (nav_label, nav_dest) in zip(st.columns(6), nav_items + [("Eventos", "quedadas")]):
