@@ -29043,7 +29043,7 @@ background:#18332f;border:1px solid #3b5751;border-radius:10px;color:#d9ebe4;tex
 #entra-en-family-bike{scroll-margin-top:4rem}
 @media(max-width:640px){
  .fb-rutas-portada {min-height:420px; border-radius:18px}
- .fb-rutas-portada .fb-paisaje {height:100%; object-position:right center}
+ .fb-rutas-portada .fb-paisaje {height:auto; width:100%; object-fit:contain; object-position:top center; inset:0 0 auto 0}
  .fb-rutas-portada::after {
     background:linear-gradient(180deg,#0a10126b 0,transparent 90px,#0a101266 165px,#0a1012 235px);
  }
