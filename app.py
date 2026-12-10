@@ -1894,64 +1894,37 @@ def mostrar_mural_publico(pegatina_id):
         visibles = entradas[:por_pagina]
         if visibles:
             with st.container(key="fb_pegatinas_portada"):
-                st.markdown(
-                    """
-                    <style>
-                    .st-key-fb_pegatinas_portada [data-testid="stHorizontalBlock"] {
-                        flex-wrap: nowrap;
-                    }
-                    .st-key-fb_pegatinas_portada [data-testid="stColumn"] {
-                        flex: 1 1 0 !important;
-                        min-width: 0 !important;
-                        width: auto !important;
-                    }
-                    .fb-pegatina-cuadrada {
-                        box-sizing: border-box;
-                        width: 100%;
-                        aspect-ratio: 1 / 1;
-                        display: grid;
-                        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-                        place-items: center;
-                        overflow: hidden;
-                        padding: 5px;
-                        max-width: 150px;
-                        margin: 0 auto;
-                        border: 1px solid #454038;
-                        border-radius: 14px;
-                        background: radial-gradient(ellipse at center, #303238, #16171b);
-                        color: #dedede;
-                        text-align: center;
-                    }
-                    .fb-pegatina-cuadrada img {
-                        display: block;
-                        width: 100%;
-                        height: 100%;
-                        min-height: 0;
-                        min-width: 0;
-                        object-fit: contain;
-                    }
-                    .st-key-fb_pegatinas_portada [data-testid="stLinkButton"] a {
-                        min-height: 0;
-                        padding: .2rem .55rem;
-                        font-size: .78rem;
-                        line-height: 1.25;
-                    }
-                    </style>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                for inicio in range(0, len(visibles), 3):
-                    columnas = st.columns(3, gap="small")
-                    for columna, entrada in zip(columnas, visibles[inicio:inicio + 3]):
-                        with columna:
-                            mostrar_pegatina_mural(
-                                entrada, mostrar_nombre=True, cuadrada=True,
-                            )
-                            st.link_button(
-                                "Me gusta",
-                                iniciar_google_oauth(str(entrada["id"])),
-                                key=f"mural_publico_votar_{entrada['id']}",
-                            )
+                tarjetas = []
+                for entrada in visibles:
+                    nombre = html.escape(str(entrada.get("nombre_grupo") or "Pegatina motera"), quote=True)
+                    try:
+                        datos = base64.b64decode(entrada["imagen_webp"], validate=True)
+                        with Image.open(BytesIO(datos), formats=["WEBP"]) as imagen:
+                            imagen.verify()
+                        contenido = base64.b64encode(datos).decode("ascii")
+                        foto = f'<img src="data:image/webp;base64,{contenido}" alt="{nombre}" loading="lazy">'
+                    except (ValueError, OSError, Image.DecompressionBombError, KeyError, TypeError):
+                        foto = '<span>Imagen no disponible</span>'
+                    tarjetas.append(f'<div class="fb-sticker-tile">{foto}<span class="fb-sticker-name">{nombre}</span></div>')
+                st.markdown("""<style>
+                .fb-brick-wall {
+                    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+                    gap:14px 8px; padding:22px 10px; border-radius:14px;
+                    border:1px solid #49433e; box-shadow:inset 0 0 35px #0008;
+                    background-color:#292725;
+                    background-image:linear-gradient(180deg,#0002,#0005),
+                    repeating-linear-gradient(0deg,#101010 0 3px,transparent 3px 36px),
+                    conic-gradient(from 90deg at 3px 50%,transparent 0 50%,#101010 0 75%,transparent 0),
+                    conic-gradient(from 90deg at 3px 50%,transparent 0 25%,#101010 0 50%,transparent 0),
+                    repeating-linear-gradient(0deg,#34302d 0,#403a35 33px,#292725 36px);
+                    background-size:auto,auto,112px 72px,112px 72px,auto;
+                    background-position:0 0,0 0,0 0,56px 0,0 0;
+                }
+                .fb-sticker-tile {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
+                .fb-sticker-tile img {width:min(100%,100px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px #000b);}
+                .fb-sticker-name {color:#eee;font-size:11px;line-height:1.25;text-align:center;overflow-wrap:anywhere;}
+                @media(max-width:480px){.fb-brick-wall{gap:12px 6px;padding:16px 8px}.fb-sticker-tile img{width:min(100%,76px)}}
+                </style><div class="fb-brick-wall">""" + "".join(tarjetas) + "</div>", unsafe_allow_html=True)
 
         if not pegatina_id and (pagina or len(entradas) > por_pagina):
             anterior, siguiente = st.columns(2)
@@ -29231,11 +29204,11 @@ if not autenticado:
         unsafe_allow_html=True,
     )
 
+    mostrar_mural_publico(pegatina_publica)
+
     with st.container(key="fb_catalogo_publico"):
         st.markdown(f'<h2 class="fb-portada-catalogo" id="catalogo-de-rutas">{textos["catalogo"]}</h2>', unsafe_allow_html=True)
         mostrar_catalogo_publico(clave_compartida, error_acceso_google, url_acceso_google)
-
-    mostrar_mural_publico(pegatina_publica)
 
     st.markdown("""
     <div class="footer">
