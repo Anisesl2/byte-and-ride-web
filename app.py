@@ -1869,29 +1869,30 @@ def mostrar_mural_publico(pegatina_id):
                         if "pegatina" in st.query_params:
                             del st.query_params["pegatina"]
                         st.rerun()
-        por_pagina = 6
-        pagina = st.session_state.get("pagina_mural_publico", 0)
         if pegatina_id and st.button("← Ver todo el muro", key="mural_publico_ver_todo"):
             del st.query_params["pegatina"]
-            st.session_state["pagina_mural_publico"] = 0
             st.rerun()
-
         try:
-            entradas = supabase.rpc("familybike_mural_publico", {
-                "id_buscado": pegatina_id,
-                "desplazamiento": pagina * por_pagina,
-            }).execute().data or []
+            entradas = []
+            vistos = set()
+            while True:
+                lote = supabase.rpc("familybike_mural_publico", {
+                    "id_buscado": pegatina_id,
+                    "desplazamiento": len(entradas),
+                }).execute().data or []
+                nuevos = [e for e in lote if str(e["id"]) not in vistos]
+                if not nuevos:
+                    break
+                entradas.extend(nuevos)
+                vistos.update(str(e["id"]) for e in nuevos)
+                if pegatina_id:
+                    break
         except Exception:
             st.caption("El muro de pegatinas no está disponible en este momento.")
             return
-
         if not entradas:
-            if pegatina_id:
-                st.info("Esta pegatina ya no está disponible.")
-            elif pagina == 0:
-                st.info("Todavía no hay pegatinas publicadas.")
-
-        visibles = entradas[:por_pagina]
+            st.info("Esta pegatina ya no está disponible." if pegatina_id else "Todavía no hay pegatinas publicadas.")
+        visibles = entradas
         if visibles:
             with st.container(key="fb_pegatinas_portada"):
                 tarjetas = []
@@ -1908,8 +1909,8 @@ def mostrar_mural_publico(pegatina_id):
                     tarjetas.append(f'<div class="fb-sticker-tile">{foto}<span class="fb-sticker-name">{nombre}</span></div>')
                 st.markdown("""<style>
                 .fb-brick-wall {
-                    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-                    gap:14px 8px; padding:22px 10px; border-radius:14px;
+                    display:grid; grid-template-columns:repeat(auto-fit,minmax(76px,100px)); justify-content:center;
+                    gap:10px 8px; padding:16px 10px; border-radius:14px;
                     border:1px solid #49433e; box-shadow:inset 0 0 35px #0008;
                     background-color:#292725;
                     background-image:linear-gradient(180deg,#0002,#0005),
@@ -1923,18 +1924,8 @@ def mostrar_mural_publico(pegatina_id):
                 .fb-sticker-tile {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
                 .fb-sticker-tile img {width:min(100%,100px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px #000b);}
                 .fb-sticker-name {color:#eee;font-size:11px;line-height:1.25;text-align:center;overflow-wrap:anywhere;}
-                @media(max-width:480px){.fb-brick-wall{gap:12px 6px;padding:16px 8px}.fb-sticker-tile img{width:min(100%,76px)}}
+                @media(max-width:480px){.fb-brick-wall{grid-template-columns:repeat(3,minmax(0,82px));gap:8px 5px;padding:12px 6px}.fb-sticker-tile img{width:min(100%,76px)}}
                 </style><div class="fb-brick-wall">""" + "".join(tarjetas) + "</div>", unsafe_allow_html=True)
-
-        if not pegatina_id and (pagina or len(entradas) > por_pagina):
-            anterior, siguiente = st.columns(2)
-            if anterior.button("← Anterior", disabled=pagina == 0, key="mural_publico_anterior"):
-                st.session_state["pagina_mural_publico"] = pagina - 1
-                st.rerun()
-            if siguiente.button("Siguiente →", disabled=len(entradas) <= por_pagina,
-                                key="mural_publico_siguiente"):
-                st.session_state["pagina_mural_publico"] = pagina + 1
-                st.rerun()
 
 
 
