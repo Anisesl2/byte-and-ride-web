@@ -29189,9 +29189,7 @@ if not autenticado:
         '</div>'
         f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
         'rel="noopener noreferrer">Compartir mi ruta</a></div>'
-        '<a class="fb-portada-muro" href="#muro-de-pegatinas">'
-        '<span>Muro de pegatinas</span><strong>Añade la pegatina de tu grupo</strong>'
-        '<small>Sube tu pegatina sin registrarte</small></a></div></header>',
+        '</div></header>',
         unsafe_allow_html=True,
     )
 
