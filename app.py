@@ -29552,52 +29552,58 @@ if st.session_state.get("seccion_activa") == "perfil":
 # CABECERA
 # =========================================================
 
-col_usuario, col_moto, col_salir = st.columns([2, 2, 1])
+st.markdown("""<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap');
+.stApp,[data-testid="stMain"],[data-testid="stMainBlockContainer"]{background:#f3efe4!important;color:#19192b!important;}
+[data-testid="stMainBlockContainer"]{max-width:1600px!important;padding-top:1rem!important;}
+.stApp [data-testid="stMarkdownContainer"] p{color:#19192b;}
+.stApp .fb-top{background:#19192b;color:#fff;padding:18px 24px;font:700 28px Oswald,sans-serif;letter-spacing:2px;border-bottom:8px solid #f58025;}
+.stApp .fb-top span{color:#f58025;}
+.stApp .fb-hero{padding:42px 0 35px;border-bottom:2px solid #19192b;margin-bottom:20px;}
+.stApp .fb-kicker{font:600 15px monospace;letter-spacing:3px;color:#a94a12;margin-bottom:20px;}
+.stApp .fb-hero h1{font:700 clamp(32px,5vw,68px)/1.12 Oswald,'Arial Narrow',sans-serif!important;color:#19192b!important;-webkit-text-fill-color:#19192b!important;margin:0 0 20px;text-transform:uppercase;}
+.stApp .fb-hero p{font-size:20px;color:#45454d!important;-webkit-text-fill-color:#45454d!important;max-width:950px;}
+.stApp .fb-card-head{background:#19192b;color:#fff;padding:18px;font:600 24px Oswald,sans-serif;text-transform:uppercase;border-top:5px solid #f58025;}
+.stApp [data-testid="stVerticalBlockBorderWrapper"]:has(.fb-card-head),.stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .fb-card-head){border-radius:0!important;background:#fff!important;}
+.stApp [data-testid="stVerticalBlockBorderWrapper"]:has(.fb-card-head){border:1px solid #19192b!important;box-shadow:6px 6px 0 #19192b!important;}
+.stApp button,.stApp a[data-testid="stLinkButton"]{border-radius:0!important;}
+.stApp [data-testid="stButton"] button{background:#19192b!important;color:white!important;min-height:42px!important;}
+.stApp [data-testid="stButton"] button p{color:white!important;-webkit-text-fill-color:white!important;}
+.stApp .fb-meta{font:600 13px monospace;letter-spacing:1px;color:#19192b;padding:12px;border:1px solid #19192b;background:#f3efe4;margin:8px 0;}
 
-with col_usuario:
-
-    st.markdown(
-        f"""
-        <div class="garaje-card">
-            <div class="garaje-titulo">🏍️ FAMILY BIKE</div>
-            <div class="garaje-subtitulo">
-                Usuario: <strong>{escapar(username_actual)}</strong>
-            </div>
-            <div class="garaje-subtitulo">
-                Bienvenido a FAMILY BIKE
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-with col_moto:
-
-    if foto_moto_actual:
-        st.image(
-            foto_moto_actual,
-            caption="Tu motocicleta",
-            use_container_width=True
-        )
-    else:
-        st.markdown(
-            """
-            <div class="garaje-card">
-                <div class="garaje-titulo">MI MOTOCICLETA</div>
-                <div class="garaje-subtitulo">
-                    Todavía no has añadido una fotografía.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-with col_salir:
-
-    if st.button("CERRAR SESIÓN", use_container_width=True):
+/* Contraste editorial: conservar superficies oscuras y aclarar el contenido general. */
+.stApp:has(.fb-top) {--fb-text:#19192b;--fb-muted:#62626b;--fb-accent:#a94a12;}
+.stApp:has(.fb-top) :is(.hero,.menu-intro,.route-card,.event-card,.garaje-card,.community-card,.stat-box,.tienda-card,.news-card,.fb-admin-terminal,[data-testid="stExpander"],[data-testid="stAlert"],[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]) {--fb-text:#f5f7fb;--fb-muted:#c5cbd3;--fb-accent:#ffd400;}
+.stApp.stApp .fb-hero,.stApp.stApp .fb-hero h1,.stApp.stApp .fb-hero .fb-kicker {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
+.stApp.stApp .fb-hero .fb-kicker {color:#a94a12!important;-webkit-text-fill-color:#a94a12!important;}
+.stApp.stApp .fb-hero p {color:#45454d!important;-webkit-text-fill-color:#45454d!important;}
+.stApp.stApp .fb-top,.stApp.stApp .fb-card-head {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+.stApp.stApp .fb-top span {color:#f58025!important;-webkit-text-fill-color:#f58025!important;}
+.stApp.stApp .fb-meta {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
+.stApp.stApp [data-testid="stButton"] button,.stApp.stApp [data-testid="stButton"] button * {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+.stApp.stApp [data-testid="stLinkButton"] a,.stApp.stApp [data-testid="stLinkButton"] a * {color:#19192b!important;-webkit-text-fill-color:#19192b!important;}
+</style><div class="fb-top">FAMILY<span>BIKE</span> / COMUNIDAD MOTERA</div>""",unsafe_allow_html=True)
+nav_items = [("Inicio","menu"),("Rutas","rutas"),("Mi garaje","garaje"),("Comunidad","comunidad"),("Pegatinas","grupos")]
+for nav_col, (nav_label, nav_dest) in zip(st.columns(6), nav_items + [("Eventos", "quedadas")]):
+    with nav_col:
+        if nav_dest == "quedadas":
+            st.link_button("Eventos", FACEBOOK_URL, use_container_width=True)
+        elif st.button(nav_label, key="editorial_nav_"+nav_dest, use_container_width=True):
+            st.session_state["seccion_activa"] = nav_dest
+            st.session_state.pop("fb_ruta_elegida", None)
+            st.rerun()
+with st.expander("Cuenta / " + str(username_actual)):
+    opciones = [("Editar perfil","perfil"),("Tienda","tienda"),("Canales moteros","canales")]
+    if es_admin:
+        opciones.append(("Administración","administracion"))
+    for etiqueta, destino in opciones:
+        if st.button(etiqueta,key="editorial_cuenta_"+destino):
+            st.session_state["seccion_activa"] = destino
+            st.rerun()
+    st.link_button("Noticias MotoGP", "https://motomundo.net/category/motogp/")
+    if st.button("Cerrar sesión",key="editorial_salir"):
         cerrar_sesion()
         st.rerun()
-
 
 # =========================================================
 # CATÁLOGO Y ESTADÍSTICAS
@@ -29681,42 +29687,11 @@ a[href*="/Descargas/FAMILYBIKE.apk"]:hover, a[href*="FAMILYBIKE.apk?download="]:
 # =========================================================
 
 if st.session_state["seccion_activa"] == "menu":
-
-    with st.container(key="fb_menu_miembros"):
-        st.markdown("## Menú de Family Bike")
-        accesos = [
-            ("🗺️", "EXPLORAR RUTAS", "rutas", "home_rutas"),
-            ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
-            ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
-            ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
-            ("🤝", "COLABORADORES Y EMPRESAS", "colaboradores", "home_colaboradores"),
-            ("🏍️", "MURO DE PEGATINAS", "grupos", "home_grupos"),
-            ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
-            ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
-            ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
-            ("🎬", "CANALES MOTEROS", "canales", "home_canales"),
-        ]
-        for inicio in range(0, len(accesos), 3):
-            columnas = st.columns(3, gap="small")
-            for columna, (emoji, titulo, destino, clave) in zip(columnas, accesos[inicio:inicio+3]):
-                with columna:
-                    if clave == 'home_quedadas':
-                        st.link_button(f'{emoji} {titulo}', 'https://www.facebook.com/groups/1646146103973952/', use_container_width=True)
-                        continue
-                    if st.button(f"{emoji}\n{titulo}", key=clave, use_container_width=True):
-                        if clave == "home_subir":
-                            st.session_state["abrir_propuesta_ruta"] = True
-                        st.session_state["seccion_activa"] = destino
-                        st.rerun()
-
-        st.link_button("🏁 NOTICIAS MOTOGP", "https://motomundo.net/category/motogp/", use_container_width=True)
-
-        if es_admin:
-            if st.button("⚙️ ADMINISTRACIÓN FAMILY BIKE", key="home_admin", use_container_width=True):
-                st.session_state["seccion_activa"] = "administracion"
-                st.rerun()
-
-    st.markdown('<div class="fb-home-heading">EXPLORA RUTAS EN MOTO</div>', unsafe_allow_html=True)
+    st.markdown(f'''<div class="fb-hero"><div class="fb-kicker">01 — FAMILYBIKE / {len(rutas)} RUTAS DISPONIBLES</div><h1>RUTAS EN MOTO PARA DESCUBRIR NUEVAS CARRETERAS</h1><p>No somos un grupo, somos una comunidad. Encuentra tu próxima aventura y comparte tu pasión por las motos.</p></div>''', unsafe_allow_html=True)
+    if st.button("Subir mi ruta",key="editorial_subir"):
+        st.session_state["abrir_propuesta_ruta"] = True
+        st.session_state["seccion_activa"] = "rutas"
+        st.rerun()
     with st.form("fb_buscar_desde_inicio"):
         busqueda_inicio = st.text_input("Buscar rutas", placeholder="Ej.: Sierra de Cádiz")
         if st.form_submit_button("Buscar", type="primary"):
@@ -29729,8 +29704,8 @@ if st.session_state["seccion_activa"] == "menu":
         trazados = cargar_trazados(tuple(fb_clave_ruta(ruta) for ruta in destacadas))
         for columna, ruta in zip(st.columns(3), destacadas):
             with columna, st.container(border=True):
+                st.markdown(f'<div class="fb-card-head">{escapar(ruta.get("nombre") or "Ruta motera")}</div><div class="fb-meta">RUTA MOTERA / FAMILYBIKE</div>', unsafe_allow_html=True)
                 mostrar_mapa_ruta(ruta, trazados)
-                st.text(ruta.get("nombre") or "Ruta motera")
                 clave = fb_clave_ruta(ruta)
                 if st.button("Ver ruta", key=f"fb_destacada_{clave}", use_container_width=True):
                     st.session_state["fb_ruta_elegida"] = clave
@@ -29769,6 +29744,63 @@ if st.session_state["seccion_activa"] == "menu":
 # =========================================================
 # SECCIÓN EXPLORAR RUTAS
 # =========================================================
+
+if st.session_state["seccion_activa"] == "directo":
+    st.markdown("## 🔴 FAMILY BIKE EN DIRECTO")
+    st.caption("Retransmisión de pantalla para miembros registrados. Sin control remoto.")
+    import hmac
+    config_live = st.secrets.get("livekit", {})
+    live_url = str(config_live.get("url", ""))
+    live_key = str(config_live.get("api_key", ""))
+    live_secret = str(config_live.get("api_secret", ""))
+    live_owner = str(config_live.get("owner_id", ""))
+    if not (live_url.startswith("wss://") and live_key and live_secret and live_owner):
+        st.info("La sala de directos todavía no está configurada.")
+    else:
+        # Verificar la identidad de esta sesión, sin usar la sesión global del cliente.
+        try:
+            live_user = supabase.auth.get_user(st.session_state["access_token"]).user
+            if not live_user or str(live_user.id) != str(usuario_id):
+                raise ValueError("Identidad no válida")
+        except Exception:
+            st.warning("Vuelve a iniciar sesión con Google para entrar al directo.")
+            st.stop()
+        live_publish = str(live_user.id) == live_owner
+        def live_b64(data):
+            return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+        now_live = int(time_module.time())
+        live_identity = str(live_user.id) + "-" + secrets.token_hex(8)
+        claims_live = {"iss": live_key, "sub": live_identity, "nbf": now_live-5,
+                       "exp": now_live+600, "video": {"roomJoin": True,
+                       "room": "familybike-directo", "canSubscribe": True,
+                       "canPublish": live_publish, "canPublishData": False}}
+        if live_publish:
+            claims_live["video"]["canPublishSources"] = ["screen_share", "screen_share_audio"]
+        unsigned_live = live_b64(b'{"alg":"HS256","typ":"JWT"}') + "." + live_b64(json.dumps(claims_live).encode())
+        token_live = unsigned_live + "." + live_b64(hmac.new(live_secret.encode(), unsigned_live.encode(), hashlib.sha256).digest())
+        live_config_json = json.dumps({"url": live_url, "token": token_live, "publish": live_publish}).replace("<", "\\u003c")
+        live_html = r'''
+<style>body{background:#101010;color:white;font:16px system-ui;margin:0}button{background:#eeff00;color:#111;border:0;border-radius:8px;padding:12px;margin:5px;font-weight:bold;cursor:pointer}button:disabled{opacity:.45}video{width:100%;max-height:490px;background:#000;object-fit:contain}#status{padding:10px}</style>
+<button id="join">Conectar al directo</button><button id="start" hidden disabled>🔴 Emitir mi pantalla</button><button id="stop" hidden disabled>Detener emisión</button><button id="leave" disabled>Salir del directo</button><div id="status">Sin conectar</div><button id="sound" hidden>Activar sonido</button><audio id="pcAudio" autoplay></audio><video id="screen" autoplay playsinline muted controls></video>
+<script type="module">
+import {Room, RoomEvent, Track} from 'https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/+esm';
+const cfg=__LIVE_CONFIG__, room=new Room(), $=id=>document.getElementById(id), status=t=>$('status').textContent=t;
+let active=null, local=null;
+function show(track){active=track;track.attach($('screen'));status('🔴 En directo');}
+function clear(track){if(active===track){track.detach($('screen'));active=null;$('screen').srcObject=null;status('Esperando emisión');}}
+room.on(RoomEvent.TrackSubscribed,(track,pub)=>{if(pub.source===Track.Source.ScreenShare)show(track);if(pub.source===Track.Source.ScreenShareAudio){track.attach($('pcAudio'));$('sound').hidden=false;$('pcAudio').play().catch(()=>{});}});
+$('sound').onclick=async()=>{try{await room.startAudio();await $('pcAudio').play();}catch(e){status('No se pudo activar el sonido: '+e.message);}};
+room.on(RoomEvent.TrackUnsubscribed,track=>{if(track.kind===Track.Kind.Audio){track.detach($('pcAudio'));$('pcAudio').srcObject=null;$('sound').hidden=true;}else clear(track);});
+room.on(RoomEvent.LocalTrackUnpublished,pub=>{if(pub.track)clear(pub.track);local=null;$('start').disabled=false;$('stop').disabled=true;});
+room.on(RoomEvent.Disconnected,()=>{if(active)clear(active);local=null;$('join').disabled=false;$('start').disabled=true;$('stop').disabled=true;$('leave').disabled=true;status('Desconectado');});
+$('start').hidden=$('stop').hidden=!cfg.publish;
+$('join').onclick=async()=>{ $('join').disabled=true;try{await room.connect(cfg.url,cfg.token);$('leave').disabled=false;$('start').disabled=false;if(!active)status('Conectado. Esperando emisión');}catch(e){status('No se pudo conectar: '+e.message);$('join').disabled=false;}};
+$('start').onclick=async()=>{ $('start').disabled=true;try{await room.localParticipant.setScreenShareEnabled(true,{audio:true});const pub=room.localParticipant.getTrackPublication(Track.Source.ScreenShare);local=pub?.track;if(local)show(local);if(!room.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio))status('En directo sin audio: selecciona Compartir audio al iniciar.');$('stop').disabled=false;}catch(e){status('No se pudo compartir: '+e.message+'. Comprueba los permisos de captura del navegador.');$('start').disabled=false;}};
+$('stop').onclick=async()=>{try{await room.localParticipant.setScreenShareEnabled(false);if(local)clear(local);local=null;$('start').disabled=false;$('stop').disabled=true;}catch(e){status(e.message);}};
+$('leave').onclick=()=>room.disconnect();window.addEventListener('pagehide',()=>room.disconnect());
+</script>'''
+        components.html(live_html.replace("__LIVE_CONFIG__", live_config_json), height=610)
+        st.caption("Si el navegador bloquea la captura dentro de Streamlit, será necesario alojar el emisor en una página HTTPS independiente. No compartas ventanas con contraseñas o datos privados.")
 
 if st.session_state["seccion_activa"] == "canales":
     st.markdown("## 🎬 Canales moteros")
@@ -29975,18 +30007,8 @@ if st.session_state["seccion_activa"] == "rutas":
 
             with columnas[indice % 3], st.container(border=True):
 
+                st.markdown(f'<div class="fb-card-head">{escapar(nombre)}</div><div class="fb-meta">RUTA MOTERA / FAMILYBIKE</div>', unsafe_allow_html=True)
                 mostrar_mapa_ruta(ruta, trazados)
-
-                st.markdown(
-                    f"""
-                    <div class="route-card">
-                        <div class="route-name">
-                            {escapar(nombre)}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
 
                 if (
                     isinstance(url_original, str)
