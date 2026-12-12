@@ -1053,15 +1053,15 @@ def registros_consentimiento(cliente):
         offset += 100
 
 
-def destinatarios_comunicado(cliente):
-    autorizados = {str(f["usuario_id"]) for f in registros_consentimiento(cliente) if f["aceptado"] and f["version"] == "2026-12-12"}
+def destinatarios_comunicado(cliente, administrativo=False):
+    autorizados = set() if administrativo else {str(f["usuario_id"]) for f in registros_consentimiento(cliente) if f["aceptado"] and f["version"] == "2026-12-12"}
     destinatarios = set()
     pagina = 1
     while True:
         usuarios = cliente.auth.admin.list_users(page=pagina, per_page=100)
         for usuario in usuarios:
             correo = (usuario.email or "").strip().lower()
-            if str(usuario.id) in autorizados and email_valido(correo) and not correo.endswith(".invalid"):
+            if (administrativo or str(usuario.id) in autorizados) and email_valido(correo) and not correo.endswith(".invalid"):
                 destinatarios.add(correo)
         if len(usuarios) < 100:
             return sorted(destinatarios)
@@ -1207,7 +1207,7 @@ def preparar_imagen_comunicado(archivo):
 
 def panel_admin_comunicados(usuario_id):
     st.markdown("### 📧 Enviar un comunicado")
-    st.caption("Envía un correo individual únicamente a usuarios con consentimiento vigente.")
+    st.caption("Los comunicados moteros requieren consentimiento. El aviso administrativo fijo informa sobre privacidad a todas las cuentas registradas.")
 
     clave_resend = st.secrets.get("RESEND_API_KEY")
     if not clave_resend:
@@ -1218,14 +1218,27 @@ def panel_admin_comunicados(usuario_id):
     comunicado = st.session_state.get(clave_borrador)
 
     if comunicado is None:
+        administrativo = st.radio("Tipo de envío", ["Comunicado motero", "Aviso administrativo de privacidad (todos los usuarios)"], key=clave_borrador + "_tipo") == "Aviso administrativo de privacidad (todos los usuarios)"
+        if administrativo:
+            st.info("Aviso informativo sin publicidad. No obliga a aceptar correos. Envíalo solo si resulta necesario informar de la actualización y evita repetirlo.")
         with st.form(clave_borrador + "_formulario"):
-            asunto = st.text_input("Asunto", max_chars=160)
-            mensaje = st.text_area("Mensaje", max_chars=12000, height=200)
-            archivo_imagen = st.file_uploader(
-                "Adjuntar imagen (opcional)",
-                type=["jpg", "jpeg", "png", "webp"],
-                help="JPG, PNG o WebP, hasta 5 MB y 25 megapíxeles.",
-            )
+            if administrativo:
+                asunto = "Family Bike: actualización de privacidad"
+                mensaje = ("Hola. Hemos actualizado la información de privacidad de Family Bike y añadido un sistema para gestionar tus preferencias de correo. "
+                           "Puedes consultar la información legal y elegir si deseas recibir avisos moteros desde https://www.familybike.es/ al iniciar sesión o desde Mi perfil. "
+                           "Aceptar los avisos es voluntario; puedes rechazarlos o no decidir y seguir usando Family Bike. "
+                           "Para consultas sobre privacidad: anises718@gmail.com.")
+                archivo_imagen = None
+                st.text(asunto)
+                st.write(mensaje)
+            else:
+                asunto = st.text_input("Asunto", max_chars=160)
+                mensaje = st.text_area("Mensaje", max_chars=12000, height=200)
+                archivo_imagen = st.file_uploader(
+                    "Adjuntar imagen (opcional)",
+                    type=["jpg", "jpeg", "png", "webp"],
+                    help="JPG, PNG o WebP, hasta 5 MB y 25 megapíxeles.",
+                )
             preparar = st.form_submit_button("Preparar envío")
         if not preparar:
             return
@@ -1241,15 +1254,16 @@ def panel_admin_comunicados(usuario_id):
 
         try:
             cliente = cliente_admin_comunicados(usuario_id)
-            destinatarios = destinatarios_comunicado(cliente)
+            destinatarios = destinatarios_comunicado(cliente, administrativo=administrativo)
         except Exception:
             st.error("No se pudo consultar el listado de destinatarios. Comprueba la sesión y la configuración de Supabase.")
             return
         if not destinatarios:
-            st.info("No hay usuarios con consentimiento vigente y correo válido.")
+            st.info("No hay destinatarios elegibles con correo válido.")
             return
 
         st.session_state[clave_borrador] = {
+            "administrativo": administrativo,
             "id": secrets.token_hex(16),
             "asunto": asunto.strip(),
             "mensaje": mensaje.strip(),
@@ -1260,6 +1274,7 @@ def panel_admin_comunicados(usuario_id):
         }
         st.rerun()
 
+    st.caption("Aviso administrativo a todas las cuentas" if comunicado.get("administrativo") else "Comunicado a usuarios autorizados")
     total = len(comunicado["destinatarios"])
     st.metric("Direcciones destinatarias", total)
     st.text(comunicado["asunto"])
@@ -1302,8 +1317,8 @@ def panel_admin_comunicados(usuario_id):
             while comunicado["enviados"] < total:
                 enviados = comunicado["enviados"]
                 pendientes = comunicado["destinatarios"][enviados:enviados + (1 if comunicado.get("imagen") else 100)]
-                if not set(pendientes).issubset(set(destinatarios_comunicado(cliente))):
-                    st.warning("Envío detenido: ha cambiado el consentimiento de algún destinatario. Redacta un nuevo comunicado para actualizar la lista.")
+                if not set(pendientes).issubset(set(destinatarios_comunicado(cliente, administrativo=comunicado.get("administrativo", False)))):
+                    st.warning("Envío detenido: ha cambiado la elegibilidad de algún destinatario. Redacta un nuevo comunicado para actualizar la lista.")
                     if st.button("Descartar comunicado detenido", key=clave_borrador + "_descartar"):
                         del st.session_state[clave_borrador]
                         st.rerun()
