@@ -29143,6 +29143,29 @@ def leer_portada():
     return contenido
 
 
+
+# Información legal de Family Bike — versión 2026-12-12
+def mostrar_legal_familybike():
+    with st.expander("🔒 Aviso legal y protección de datos"):
+        st.markdown("""
+**Responsable:** Raúl Rodriguez, particular. Contacto: anises718@gmail.com.
+
+**Aviso legal y condiciones de uso.** Family Bike (www.familybike.es) es una comunidad gratuita sin ánimo de lucro para compartir rutas y eventos moteros. Los usuarios deben respetar los derechos de terceros, no publicar datos personales o imágenes ajenas sin autorización y respetar las normas de circulación. Las rutas y eventos son informativos; cada participante debe comprobar su seguridad y vigencia. Los enlaces externos se rigen por las condiciones de sus titulares. Los contenidos ilícitos podrán retirarse.
+
+**Política de privacidad.** Tratamos el identificador de cuenta, correo electrónico obtenido mediante Google, nombre público, preferencias y contenidos que aportes (rutas, fotografías, comentarios y valoraciones) para gestionar el acceso y la participación, sobre la base de la prestación del servicio solicitado (art. 6.1.b RGPD). La seguridad y prevención de abusos se basan en el interés legítimo, sujeto a ponderación. Los contenidos que publiques en zonas públicas podrán ser vistos por terceros. No publiques información de terceros sin autorización. Las comunicaciones voluntarias de novedades requieren consentimiento independiente, revocable en cualquier momento.
+
+**Proveedores.** Google interviene en la autenticación; Supabase en la gestión de cuentas, datos y archivos; Streamlit en la prestación de la web y Resend en el envío de correos. Los enlaces externos, como mapas, Facebook e Intermoto, pueden implicar tratamientos propios de sus titulares. La información sobre ubicaciones de tratamiento, garantías de transferencias internacionales y destinatarios adicionales debe completarse tras verificar la configuración y contratos de los proveedores.
+
+**Conservación.** Los datos de cuenta se conservan mientras sea necesaria para prestar el servicio; tras la baja se eliminarán o anonimizarán salvo obligaciones legales o necesidad justificada de conservarlos para reclamaciones. Los contenidos públicos se revisarán al tramitar la baja.
+
+**Derechos.** Puedes solicitar acceso, rectificación, supresión, oposición, limitación y portabilidad cuando procedan, así como retirar tu consentimiento, escribiendo a anises718@gmail.com. Puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es). La retirada del consentimiento no afecta a la licitud del tratamiento anterior. No facilitar los datos necesarios para autenticarte impide crear una cuenta, pero puedes consultar las zonas públicas.
+
+**Cookies y almacenamiento.** La web utiliza tecnologías necesarias para el funcionamiento y la autenticación. La identificación de cookies concretas, duración y proveedores está pendiente de comprobación técnica. No se autoriza mediante este aviso el uso de cookies no necesarias.
+        """)
+        st.link_button("Solicitar derechos o baja de cuenta", "mailto:anises718@gmail.com?subject=Family%20Bike%20-%20Proteccion%20de%20datos")
+
+
+
 if not autenticado:
 
     pegatina_publica = id_pegatina_compartida()
@@ -29150,6 +29173,8 @@ if not autenticado:
     url_acceso_google = iniciar_google_oauth(ruta=clave_compartida)
 
     st.markdown('<span class="fb-login-marker"></span>', unsafe_allow_html=True)
+    st.caption("Antes de acceder con Google: Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. Consulta la información legal y tus derechos a continuación.")
+    mostrar_legal_familybike()
 
     if pegatina_publica and not clave_compartida:
         st.markdown(f'<a href="{FAMILYBIKE_PUBLIC_URL}">← Explorar rutas en Family Bike</a>', unsafe_allow_html=True)
@@ -31398,6 +31423,7 @@ if st.session_state["seccion_activa"] == "administracion":
             st.error(f"No se ha podido completar la gestión del muro: {error}")
 
     with tab_correo:
+        st.warning("Utiliza el envío masivo únicamente cuando exista una base jurídica válida para todos los destinatarios. Para comunicaciones promocionales, verifica la autorización aplicable y facilita la baja.")
         panel_admin_comunicados(usuario_id)
 
     with tab_rutas:
@@ -32462,3 +32488,6 @@ st.markdown("""
     © FAMILY BIKE
 </div>
 """, unsafe_allow_html=True)
+
+
+mostrar_legal_familybike()
