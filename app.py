@@ -1077,6 +1077,14 @@ def panel_preferencia_email(usuario_id, perfil=False):
         if not perfil and actual and actual["version"] == "2026-12-12":
             return
         def mostrar_opciones():
+            if not perfil and hasattr(st, "dialog"):
+                st.markdown("""<style>
+                [data-testid="stDialog"] [role="dialog"] {background:#171717 !important; color:#ffffff !important;}
+                [data-testid="stDialog"] [role="dialog"] :is(h1,h2,h3,h4,p,span,label,small) {color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important;}
+                [data-testid="stDialog"] [role="dialog"] a {color:#FFD400 !important; -webkit-text-fill-color:#FFD400 !important;}
+                [data-testid="stDialog"] [role="dialog"] [data-testid="stButton"] button {background:#292929 !important; border:1px solid #FFD400 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;}
+                [data-testid="stDialog"] [role="dialog"] button svg {color:#ffffff !important; fill:currentColor !important;}
+                </style>""", unsafe_allow_html=True)
             st.markdown("""<div style="background:#171717;color:#eeff00;border:1px solid #eeff00;border-radius:12px;padding:18px;text-align:center;font-size:24px;font-weight:900">🏍️ FAMILY BIKE</div>""", unsafe_allow_html=True)
             st.markdown("### 📧 ¿Quieres recibir avisos moteros?")
             st.write("Recibe por correo electrónico novedades, rutas y eventos de Family Bike. Es voluntario y puedes seguir utilizando la comunidad aunque rechaces los avisos.")
@@ -29106,8 +29114,8 @@ st.markdown("""
     -webkit-text-fill-color:#fff!important; transform:none!important;
 }
 @media(max-width:640px) {
-    .st-key-fb_menu_miembros [data-testid="stHorizontalBlock"] {flex-wrap:nowrap; gap:6px}
-    .st-key-fb_menu_miembros [data-testid="stColumn"] {min-width:0; flex:1 1 0}
+    .st-key-fb_menu_miembros [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important; gap:6px!important}
+    .st-key-fb_menu_miembros [data-testid="stColumn"] {min-width:0!important; width:0!important; flex:1 1 0!important}
     .st-key-fb_menu_miembros.st-key-fb_menu_miembros :is(.stButton > button, .stLinkButton > a, [data-testid="stLinkButton"] a, a[data-testid^="stBaseLinkButton"]) {height:68px!important; min-height:68px!important; padding:6px 3px!important; font-size:11px!important}
 }
 .fb-portada-acciones {display:flex; align-items:stretch; gap:10px}
@@ -29607,32 +29615,28 @@ if st.session_state["seccion_activa"] == "menu":
     with st.container(key="fb_menu_miembros"):
         st.markdown("## Menú de Family Bike")
         accesos = [
-            ("🗺️", "EXPLORAR RUTAS", "rutas", "home_rutas"),
-            ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
-            ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
-            ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
+            ("🗺️ EXPLORAR RUTAS", "rutas", "home_rutas", None),
+            ("📅 NOTICIAS QUEDADAS", None, "home_quedadas", "https://www.facebook.com/groups/1646146103973952/"),
+            ("📍 SUBIR MI RUTA", "rutas", "home_subir", None),
+            ("👤 EDITAR MI PERFIL", "perfil", "home_perfil", None),
+            ("🏁 NOTICIAS MOTOGP", None, "home_motogp", "https://motomundo.net/category/motogp/"),
+            ("📲 DESCARGAR APP INTERMOTO", None, "home_intermoto", "https://intermoto.app/invite?cod=WGtVbxcDoB"),
+            ("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", None, "home_apk", FAMILYBIKE_APK_URL),
         ]
-        for inicio in range(0, len(accesos), 3):
-            columnas = st.columns(3, gap="small")
-            for columna, (emoji, titulo, destino, clave) in zip(columnas, accesos[inicio:inicio+3]):
+        if es_admin:
+            accesos.append(("⚙️ ADMINISTRACIÓN FAMILY BIKE", "administracion", "home_admin", None))
+        for inicio in range(0, len(accesos), 2):
+            columnas = st.columns(2, gap="small")
+            for columna, (titulo, destino, clave, enlace) in zip(columnas, accesos[inicio:inicio+2]):
                 with columna:
-                    if clave == 'home_quedadas':
-                        st.link_button(f'{emoji} {titulo}', 'https://www.facebook.com/groups/1646146103973952/', use_container_width=True)
-                        continue
-                    if st.button(f"{emoji}\n{titulo}", key=clave, use_container_width=True):
+                    if enlace:
+                        st.link_button(titulo, enlace, use_container_width=True)
+                    elif st.button(titulo, key=clave, use_container_width=True):
                         if clave == "home_subir":
                             st.session_state["abrir_propuesta_ruta"] = True
                         st.session_state["seccion_activa"] = destino
                         st.rerun()
 
-        st.link_button("🏁 NOTICIAS MOTOGP", "https://motomundo.net/category/motogp/", use_container_width=True)
-        st.link_button("📲 DESCARGAR APP INTERMOTO", "https://intermoto.app/invite?cod=WGtVbxcDoB", use_container_width=True)
-        st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
-
-        if es_admin:
-            if st.button("⚙️ ADMINISTRACIÓN FAMILY BIKE", key="home_admin", use_container_width=True):
-                st.session_state["seccion_activa"] = "administracion"
-                st.rerun()
 
 
 
