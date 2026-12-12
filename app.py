@@ -29351,7 +29351,7 @@ if not usuario_id:
     )
     st.stop()
 
-if "seccion_activa" not in st.session_state:
+if st.session_state.get("seccion_activa") in (None, "garaje", "comunidad", "tienda", "canales"):
     st.session_state["seccion_activa"] = "menu"
 
 if st.session_state["seccion_activa"] != "perfil":
@@ -29397,7 +29397,7 @@ try:
 
     respuesta_perfil = (
         supabase.table("profiles")
-        .select("moto_foto_url,username,email_contacto")
+        .select("username,email_contacto")
         .eq("id", usuario_id)
         .maybe_single()
         .execute()
@@ -29411,7 +29411,7 @@ try:
 
 except Exception:
     st.warning(
-        "No se ha podido cargar la fotografía del garaje."
+        "No se ha podido cargar el perfil."
     )
 
 
@@ -29487,14 +29487,14 @@ if st.session_state.get("seccion_activa") == "perfil":
     if st.session_state.pop("aviso_perfil_actualizado", False):
         st.success("Nombre de usuario actualizado correctamente. Tu cuenta sigue vinculada al mismo acceso.")
 
-    st.caption("La fotografía de tu motocicleta se sigue gestionando desde MI GARAJE.")
+
 
 
 # =========================================================
 # CABECERA
 # =========================================================
 
-col_usuario, col_moto, col_salir = st.columns([2, 2, 1])
+col_usuario, col_salir = st.columns([4, 1])
 
 with col_usuario:
 
@@ -29512,27 +29512,6 @@ with col_usuario:
         """,
         unsafe_allow_html=True
     )
-
-with col_moto:
-
-    if foto_moto_actual:
-        st.image(
-            foto_moto_actual,
-            caption="Tu motocicleta",
-            use_container_width=True
-        )
-    else:
-        st.markdown(
-            """
-            <div class="garaje-card">
-                <div class="garaje-titulo">MI MOTOCICLETA</div>
-                <div class="garaje-subtitulo">
-                    Todavía no has añadido una fotografía.
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
 
 with col_salir:
 
@@ -29629,12 +29608,8 @@ if st.session_state["seccion_activa"] == "menu":
         accesos = [
             ("🗺️", "EXPLORAR RUTAS", "rutas", "home_rutas"),
             ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
-            ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
-            ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
             ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
-            ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
-            ("🎬", "CANALES MOTEROS", "canales", "home_canales"),
         ]
         for inicio in range(0, len(accesos), 3):
             columnas = st.columns(3, gap="small")
@@ -29692,54 +29667,6 @@ if st.session_state["seccion_activa"] == "menu":
 # SECCIÓN EXPLORAR RUTAS
 # =========================================================
 
-if st.session_state["seccion_activa"] == "canales":
-    st.markdown("## 🎬 Canales moteros")
-    st.caption("Descubre creadores de la comunidad y comparte tu canal de YouTube.")
-    tabla = supabase.table("familybike_canales_youtube")
-    categorias = ["Motovlogs", "Rutas y viajes", "Mecánica", "Pruebas de motos", "Otros"]
-    try:
-        canales = tabla.select("*").order("created_at", desc=True).execute().data or []
-    except Exception:
-        canales = None
-        st.warning("No se pueden cargar los canales. Comprueba la instalación SQL y los permisos.")
-    if canales is not None:
-        propio = next((c for c in canales if str(c['usuario_id']) == str(usuario_id)), {})
-        with st.expander("✏️ Editar mi canal" if propio else "➕ Añadir mi canal"):
-            with st.form("fb_canal_form"):
-                nombre = st.text_input("Nombre del canal", value=propio.get("nombre", ""), max_chars=100)
-                enlace = st.text_input("Enlace de YouTube", value=propio.get("url", ""), max_chars=300, placeholder="https://www.youtube.com/@MiCanal")
-                descripcion = st.text_area("Descripción", value=propio.get("descripcion", ""), max_chars=500)
-                provincia = st.text_input("Provincia", value=propio.get("provincia", ""), max_chars=80)
-                categoria = st.selectbox("Tipo de contenido", categorias, index=categorias.index(propio['categoria']) if propio.get('categoria') in categorias else 0)
-                if st.form_submit_button("Guardar canal", use_container_width=True):
-                    patron = r"https://(?:www\.|m\.)?youtube\.com/(?:@[^/\s?#]+|(?:channel|c|user)/[A-Za-z0-9_-]+)/?(?:\?[^\s#]*)?"
-                    if not nombre.strip() or not re.fullmatch(patron, enlace.strip()):
-                        st.error("Introduce un nombre y un enlace válido a un canal de YouTube.")
-                    else:
-                        try:
-                            tabla.upsert(dict(usuario_id=usuario_id, nombre=nombre.strip(), url=enlace.strip().split('?')[0].rstrip('/'), descripcion=descripcion.strip(), provincia=provincia.strip(), categoria=categoria), on_conflict="usuario_id").execute()
-                            st.rerun()
-                        except Exception:
-                            st.error("No se pudo guardar el canal. Comprueba los permisos o si el enlace ya está registrado.")
-        buscar = st.text_input("Buscar canales", placeholder="Nombre, provincia o categoría").strip().casefold()
-        visibles = [c for c in canales if buscar in ' '.join(str(c.get(k, '')) for k in ('nombre','provincia','categoria','descripcion')).casefold()]
-        st.caption(f"{len(visibles)} canales encontrados")
-        for inicio in range(0, len(visibles), 2):
-            for columna, canal in zip(st.columns(2), visibles[inicio:inicio+2]):
-                with columna, st.container(border=True):
-                    st.text("▶ " + canal['nombre'])
-                    st.caption(canal['categoria'] + " · " + (canal['provincia'] or "Sin provincia"))
-                    st.text(canal['descripcion'])
-                    if re.fullmatch(r"https://(?:www\.|m\.)?youtube\.com/(?:@[^/\s?#]+|(?:channel|c|user)/[A-Za-z0-9_-]+)/?", canal['url']):
-                        st.link_button("▶ Visitar canal de YouTube", canal['url'], use_container_width=True)
-                    if str(canal['usuario_id']) == str(usuario_id) or es_admin:
-                        with st.expander("Eliminar canal"):
-                            if st.button("Confirmar eliminación", key=f"fb_del_canal_{canal['usuario_id']}"):
-                                try:
-                                    tabla.delete().eq("usuario_id", canal['usuario_id']).execute()
-                                    st.rerun()
-                                except Exception:
-                                    st.error("No se pudo eliminar el canal.")
 
 
 if st.session_state["seccion_activa"] == "rutas":
@@ -30763,121 +30690,6 @@ if st.session_state["seccion_activa"] == "quedadas":
 # SECCIÓN MI GARAJE
 # =========================================================
 
-if st.session_state["seccion_activa"] == "garaje":
-
-    st.markdown(
-        '<div class="section-title">🏁 MI GARAJE</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        f"""
-        <div class="garaje-card">
-            <div class="garaje-titulo">
-                🏍️ GARAJE DE {escapar(username_actual.upper())}
-            </div>
-            <div class="garaje-subtitulo">
-                Tu motocicleta y tu espacio en FAMILY BIKE.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        '<div class="garaje-titulo">MI MOTOCICLETA</div>',
-        unsafe_allow_html=True
-    )
-
-    if foto_moto_actual:
-
-        st.image(
-            foto_moto_actual,
-            use_container_width=True,
-            caption=f"Motocicleta de {username_actual}"
-        )
-
-    else:
-
-        st.markdown(
-            """
-            <div class="garaje-card">
-                <div class="garaje-titulo">
-                    🏍️ TODAVÍA NO TIENES UNA FOTOGRAFÍA
-                </div>
-                <p>
-                    Añade una imagen de tu motocicleta para que
-                    aparezca en tu garaje cada vez que entres.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    st.divider()
-
-    st.markdown(
-        '<div class="garaje-titulo">📸 AÑADIR O CAMBIAR FOTOGRAFÍA</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        """
-        <div class="garaje-subtitulo">
-            Selecciona una fotografía de tu moto.
-            Si ya tienes una guardada, podrás sustituirla.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    foto_moto = st.file_uploader(
-        "Selecciona la fotografía",
-        type=["jpg", "jpeg", "png", "webp"],
-        key="foto_moto_garaje"
-    )
-
-    if foto_moto:
-
-        st.image(
-            foto_moto,
-            caption="Vista previa de la fotografía",
-            use_container_width=True
-        )
-
-        if st.button(
-            "GUARDAR EN MI GARAJE",
-            use_container_width=True,
-            key="guardar_foto_moto"
-        ):
-
-            try:
-
-                url_foto = subir_archivo_storage(
-                    foto_moto,
-                    f"garaje/{usuario_id}",
-                    "moto"
-                )
-
-                supabase.table("profiles").update({
-                    "moto_foto_url": url_foto
-                }).eq(
-                    "id",
-                    usuario_id
-                ).execute()
-
-                st.success(
-                    "¡Fotografía guardada correctamente en tu garaje!"
-                )
-
-                st.rerun()
-
-            except Exception as error:
-
-                st.error("No se ha podido guardar la fotografía.")
-                st.code(str(error))
-
-    st.caption("Formatos permitidos: JPG, JPEG, PNG y WEBP.")
 
 
 # =========================================================
@@ -31162,180 +30974,12 @@ if st.session_state["seccion_activa"] == "colaboradores":
 # SECCIÓN COMUNIDAD
 # =========================================================
 
-if st.session_state["seccion_activa"] == "comunidad":
-
-    st.markdown(
-        '<div class="section-title">👥 COMUNIDAD FAMILY BIKE</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        """
-        <div class="section-subtitle">
-            Conoce a otros moteros de FAMILY BIKE y descubre sus motocicletas.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    try:
-
-        respuesta_comunidad = (
-            supabase.table("profiles")
-            .select("id,username,moto_foto_url")
-            .order("username")
-            .execute()
-        )
-
-        todos_los_perfiles = respuesta_comunidad.data or []
-
-        miembros = [
-            perfil for perfil in todos_los_perfiles
-            if (
-                isinstance(perfil.get("moto_foto_url"), str)
-                and perfil["moto_foto_url"].startswith(
-                    ("https://", "http://")
-                )
-            )
-        ]
-
-        st.markdown(
-            f"""
-            <div class="stat-box">
-                <div class="stat-number">{len(miembros)}</div>
-                <div class="stat-label">
-                    MOTEROS CON FOTOGRAFÍA EN SU GARAJE
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        st.write("")
-
-        if not miembros:
-
-            st.info(
-                "Todavía no hay moteros que hayan subido "
-                "la fotografía de su motocicleta. ¡Sé el primero!"
-            )
-
-        else:
-
-            columnas_miembros = st.columns(3)
-
-            for indice, miembro in enumerate(miembros):
-
-                nombre_miembro = miembro.get("username") or "Motero"
-                foto_miembro = miembro.get("moto_foto_url")
-
-                es_mi_perfil = (
-                    str(miembro.get("id")) == str(usuario_id)
-                )
-
-                with columnas_miembros[indice % 3]:
-
-                    with st.container(border=True):
-
-                        st.image(
-                            foto_miembro,
-                            use_container_width=True
-                        )
-
-                        st.markdown(
-                            f"""
-                            <div class="community-name">
-                                {escapar(nombre_miembro)}
-                            </div>
-                            <div class="community-label">
-                                🏍️ MIEMBRO FAMILY BIKE
-                            </div>
-                            """,
-                            unsafe_allow_html=True
-                        )
-
-                        st.markdown(
-                            '<a href="https://www.facebook.com/groups/1646146103973952/" '
-                            'target="_blank" rel="noopener noreferrer" '
-                            'style="display:flex;align-items:center;justify-content:center;'
-                            'background:#1877F2;color:#ffffff !important;'
-                            '-webkit-text-fill-color:#ffffff !important;'
-                            'font-weight:700;text-decoration:none;border-radius:8px;'
-                            'padding:12px 8px;text-align:center;width:100%;box-sizing:border-box;">'
-                            'Compartir foto en Facebook</a>',
-                            unsafe_allow_html=True
-                        )
-                        st.caption("Abre el grupo Family Bike y adjunta tu foto al publicar.")
-
-                        if es_mi_perfil:
-
-                            st.markdown(
-                                """
-                                <div class="community-label">
-                                    ★ TU MOTOCICLETA
-                                </div>
-                                """,
-                                unsafe_allow_html=True
-                            )
-
-    except Exception as error:
-
-        st.error("No se ha podido cargar la comunidad.")
-
-        st.warning(
-            "Comprueba los permisos de lectura de profiles "
-            "y que existan username y moto_foto_url."
-        )
-
-        st.code(str(error))
 
 
 # =========================================================
 # SECCIÓN TIENDA
 # =========================================================
 
-if st.session_state["seccion_activa"] == "tienda":
-
-    st.markdown(
-        '<div class="section-title">🛒 TIENDA FAMILY BIKE</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        """
-        <div class="section-subtitle">
-            Accede a nuestra tienda y descubre los productos disponibles.
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        """
-        <div class="tienda-card">
-            <div class="tienda-titulo">
-                🏍️ TIENDA FAMILY BIKE
-            </div>
-            <div class="tienda-texto">
-                Equípate para tus próximas aventuras.
-                Visita nuestra tienda y descubre lo que tenemos preparado.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    col_izquierda, col_boton, col_derecha = st.columns([1, 2, 1])
-
-    with col_boton:
-
-        st.link_button(
-            "🛒 ENTRAR EN LA TIENDA",
-            TIENDA_URL,
-            use_container_width=True
-        )
-
-    st.caption("La tienda se abrirá en Payhip.")
 
 
 # =========================================================
@@ -31449,7 +31093,7 @@ if st.session_state["seccion_activa"] == "administracion":
     ) = st.tabs([
         "Rutas",
         "Usuarios",
-        "Garajes",
+        "Limpiar fotos antiguas",
         "Quedadas",
         "Noticias",
         "Administradores",
@@ -31712,91 +31356,39 @@ if st.session_state["seccion_activa"] == "administracion":
     # =====================================================
 
     with tab_garajes:
-
-        st.markdown("### GESTIÓN DE GARAJES")
-        st.write(
-            "Consulta los garajes de los usuarios y elimina "
-            "fotografías cuando sea necesario."
-        )
-
-        try:
-
-            respuesta_garajes = (
-                supabase.table("profiles")
-                .select("id,username,moto_foto_url")
-                .order("username")
-                .execute()
-            )
-
-            perfiles_garajes = respuesta_garajes.data or []
-
-            perfiles_con_foto = [
-                p for p in perfiles_garajes
-                if p.get("moto_foto_url")
-            ]
-
-            st.metric(
-                "Fotografías de motocicletas",
-                len(perfiles_con_foto)
-            )
-
-            if not perfiles_con_foto:
-
-                st.info("Todavía no hay fotografías en los garajes.")
-
-            else:
-
-                for perfil in perfiles_con_foto:
-
-                    nombre = perfil.get("username") or "Usuario"
-                    foto = perfil.get("moto_foto_url")
-                    uid = perfil.get("id")
-
-                    with st.expander(
-                        f"🏍️ {nombre} · {str(uid)[:8]}"
-                    ):
-
-                        if foto:
-                            st.image(
-                                foto,
-                                use_container_width=True
-                            )
-
-                        st.caption(f"Usuario: {uid}")
-
-                        confirmar_foto = st.checkbox(
-                            "Confirmo que quiero eliminar esta fotografía",
-                            key=f"confirmar_foto_{uid}"
-                        )
-
-                        if st.button(
-                            "🗑️ ELIMINAR FOTOGRAFÍA",
-                            key=f"eliminar_foto_{uid}",
-                            disabled=not confirmar_foto,
-                            use_container_width=True
-                        ):
-
-                            try:
-
-                                eliminar_foto_garaje(perfil)
-
-                                st.success(
-                                    f"Fotografía de {nombre} eliminada."
-                                )
-
-                                st.rerun()
-
-                            except Exception as error:
-
-                                st.error(
-                                    "No se ha podido eliminar la fotografía."
-                                )
-                                st.code(str(error))
-
-        except Exception as error:
-
-            st.error("No se han podido cargar los garajes.")
-            st.code(str(error))
+        st.markdown("### Eliminar fotografías antiguas de garajes")
+        st.warning("Elimina definitivamente los archivos de garaje/ y sus referencias. No afecta al muro, rutas ni eventos.")
+        confirmar = st.checkbox("Confirmo la eliminación definitiva de todas las fotos de garaje", key="fb_confirmar_purga_garaje")
+        if st.button("Eliminar todas las fotos de garaje", disabled=not confirmar, key="fb_purga_garaje"):
+            try:
+                cliente = cliente_admin_comunicados(usuario_id)
+                bucket = cliente.storage.from_(BUCKET_FAMILYBIKE)
+                def listar_garaje(carpeta):
+                    resultado = []
+                    offset = 0
+                    while True:
+                        lote = bucket.list(carpeta, {"limit": 100, "offset": offset, "sortBy": {"column": "name", "order": "asc"}})
+                        for objeto in lote:
+                            nombre = objeto.get("name", "")
+                            if not nombre or nombre in (".", "..") or "/" in nombre:
+                                continue
+                            ruta = carpeta + "/" + nombre
+                            if objeto.get("id") is None and objeto.get("metadata") is None:
+                                resultado.extend(listar_garaje(ruta))
+                            else:
+                                resultado.append(ruta)
+                        if len(lote) < 100:
+                            return resultado
+                        offset += len(lote)
+                archivos = listar_garaje("garaje")
+                for inicio in range(0, len(archivos), 100):
+                    bucket.remove(archivos[inicio:inicio+100])
+                if listar_garaje("garaje"):
+                    raise RuntimeError("Todavía quedan archivos en Storage. Reintenta la limpieza.")
+                cliente.table("profiles").update({"moto_foto_url": None}).not_.is_("moto_foto_url", "null").execute()
+                st.success(f"Limpieza completada: {len(archivos)} archivos eliminados y referencias limpiadas.")
+            except Exception:
+                st.error("No se pudo completar la limpieza. Puede haber archivos ya eliminados. Comprueba los permisos y reintenta.")
 
 
     # =====================================================
