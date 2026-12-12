@@ -29310,7 +29310,7 @@ if not autenticado:
         f'<h1>{titulo_portada}</h1>'
         f'<p>{textos["descripcion"]}</p>'
         '<div class="fb-portada-acciones">'
-        '<a class="fb-portada-explorar" href="?catalogo=1" target="_self">🏍️ VER RUTAS GRATIS →</a>'
+        '<a class="fb-portada-explorar" href="?catalogo=1" target="_self">🏍️ VER RUTAS →</a>'
         '</div>'
         f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
         'rel="noopener noreferrer">Compartir mi ruta</a></div>'
