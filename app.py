@@ -1042,37 +1042,77 @@ def cliente_admin_comunicados(usuario_id):
     return cliente
 
 
+def registros_consentimiento(cliente):
+    filas = []
+    offset = 0
+    while True:
+        lote = cliente.table("familybike_consentimientos_email").select("*").order("usuario_id").range(offset, offset + 99).execute().data or []
+        filas.extend(lote)
+        if len(lote) < 100:
+            return filas
+        offset += 100
+
+
 def destinatarios_comunicado(cliente):
+    autorizados = {str(f["usuario_id"]) for f in registros_consentimiento(cliente) if f["aceptado"] and f["version"] == "2026-12-12"}
     destinatarios = set()
-    por_pagina = 100
     pagina = 1
     while True:
-        usuarios = cliente.auth.admin.list_users(page=pagina, per_page=por_pagina)
-        if not usuarios:
-            break
-
-        perfiles = (
-            cliente.table("profiles")
-            .select("id,email_contacto")
-            .in_("id", [str(usuario.id) for usuario in usuarios])
-            .execute()
-        )
-        contactos = {
-            str(perfil["id"]): perfil.get("email_contacto")
-            for perfil in (perfiles.data or [])
-        }
+        usuarios = cliente.auth.admin.list_users(page=pagina, per_page=100)
         for usuario in usuarios:
-            for candidato in (contactos.get(str(usuario.id)), usuario.email):
-                correo = (candidato or "").strip().lower()
-                if email_valido(correo) and not correo.endswith(".invalid"):
-                    destinatarios.add(correo)
-                    break
-
-        if len(usuarios) < por_pagina:
-            break
+            correo = (usuario.email or "").strip().lower()
+            if str(usuario.id) in autorizados and email_valido(correo) and not correo.endswith(".invalid"):
+                destinatarios.add(correo)
+        if len(usuarios) < 100:
+            return sorted(destinatarios)
         pagina += 1
 
-    return sorted(destinatarios)
+
+def panel_preferencia_email(usuario_id, perfil=False):
+    try:
+        cliente = create_client(SUPABASE_URL, SUPABASE_KEY)
+        cliente.postgrest.auth(st.session_state["access_token"])
+        filas = cliente.table("familybike_consentimientos_email").select("aceptado,version").eq("usuario_id", usuario_id).execute().data or []
+        actual = filas[0] if filas else None
+        if not perfil and actual and actual["version"] == "2026-12-12":
+            return
+        with st.container(border=True):
+            st.markdown("### 📧 Avisos de Family Bike")
+            st.write("¿Quieres recibir por correo electrónico novedades, rutas y eventos de Family Bike? Es voluntario y puedes cambiar tu decisión en Mi perfil o escribiendo a anises718@gmail.com.")
+            if actual:
+                st.caption("Estado: " + ("Aceptado" if actual["aceptado"] else "Rechazado"))
+            c1, c2 = st.columns(2)
+            aceptar = c1.button("Aceptar recibir correos", key="fb_email_si", use_container_width=True)
+            rechazar = c2.button("No, gracias / Darme de baja", key="fb_email_no", use_container_width=True)
+            if aceptar or rechazar:
+                cliente.rpc("fb_guardar_consentimiento_email", {"p_aceptado": aceptar}).execute()
+                st.rerun()
+    except Exception:
+        st.caption("Preferencias de correo temporalmente no disponibles.")
+
+
+def panel_admin_consentimientos(usuario_id):
+    try:
+        cliente = cliente_admin_comunicados(usuario_id)
+        registros = {str(f["usuario_id"]): f for f in registros_consentimiento(cliente)}
+        filas = []
+        pagina = 1
+        while True:
+            usuarios = cliente.auth.admin.list_users(page=pagina, per_page=100)
+            for u in usuarios:
+                r = registros.get(str(u.id), {})
+                estado = ("Aceptado" if r["aceptado"] else "Rechazado") if r.get("version") == "2026-12-12" else "Pendiente"
+                filas.append({"Correo": u.email, "Estado": estado, "Fecha UTC": r.get("fecha", ""), "Versión": r.get("version", "")})
+            if len(usuarios) < 100:
+                break
+            pagina += 1
+        cols = st.columns(3)
+        for col, estado in zip(cols, ["Aceptado", "Rechazado", "Pendiente"]):
+            col.metric(estado, sum(f["Estado"] == estado for f in filas))
+        filtro = st.selectbox("Filtrar consentimiento", ["Todos", "Aceptado", "Rechazado", "Pendiente"])
+        st.dataframe([f for f in filas if filtro == "Todos" or f["Estado"] == filtro], use_container_width=True)
+    except Exception:
+        st.error("No se pudieron cargar los consentimientos. Comprueba el SQL y los permisos de administrador.")
 
 
 def enviar_lote_comunicado(clave_resend, comunicado, enviados):
@@ -1084,7 +1124,7 @@ def enviar_lote_comunicado(clave_resend, comunicado, enviados):
             "from": "Family Bike <avisos@send.familybike.es>",
             "to": [correo],
             "subject": comunicado["asunto"],
-            "text": comunicado["mensaje"],
+            "text": comunicado["mensaje"] + "\n\nPara dejar de recibir avisos: entra en https://www.familybike.es/ → Mi perfil o escribe a anises718@gmail.com.",
         }
         for correo in lote
     ]
@@ -1145,7 +1185,7 @@ def preparar_imagen_comunicado(archivo):
 
 def panel_admin_comunicados(usuario_id):
     st.markdown("### 📧 Enviar un comunicado")
-    st.caption("Envía un correo individual a cada dirección válida registrada en Family Bike.")
+    st.caption("Envía un correo individual únicamente a usuarios con consentimiento vigente.")
 
     clave_resend = st.secrets.get("RESEND_API_KEY")
     if not clave_resend:
@@ -1184,7 +1224,7 @@ def panel_admin_comunicados(usuario_id):
             st.error("No se pudo consultar el listado de destinatarios. Comprueba la sesión y la configuración de Supabase.")
             return
         if not destinatarios:
-            st.info("No hay usuarios registrados con correo válido.")
+            st.info("No hay usuarios con consentimiento vigente y correo válido.")
             return
 
         st.session_state[clave_borrador] = {
@@ -1225,17 +1265,27 @@ def panel_admin_comunicados(usuario_id):
             del st.session_state[clave_borrador]
             st.rerun()
 
+    if iniciado and st.button("Descartar comunicado pendiente", key=clave_borrador + "_descartar_general"):
+        del st.session_state[clave_borrador]
+        st.rerun()
     etiqueta = "Reintentar los pendientes" if iniciado else f"Confirmar envío a {total} direcciones"
     if not st.button(etiqueta, key=clave_borrador + "_enviar", type="primary"):
         return
 
     try:
-        cliente_admin_comunicados(usuario_id)
+        cliente = cliente_admin_comunicados(usuario_id)
         if not iniciado:
             comunicado["inicio"] = time_module.time()
         with st.spinner("Enviando el comunicado…"):
             while comunicado["enviados"] < total:
                 enviados = comunicado["enviados"]
+                pendientes = comunicado["destinatarios"][enviados:enviados + (1 if comunicado.get("imagen") else 100)]
+                if not set(pendientes).issubset(set(destinatarios_comunicado(cliente))):
+                    st.warning("Envío detenido: ha cambiado el consentimiento de algún destinatario. Redacta un nuevo comunicado para actualizar la lista.")
+                    if st.button("Descartar comunicado detenido", key=clave_borrador + "_descartar"):
+                        del st.session_state[clave_borrador]
+                        st.rerun()
+                    return
                 comunicado["enviados"] += enviar_lote_comunicado(clave_resend, comunicado, enviados)
                 if comunicado["enviados"] < total:
                     time_module.sleep(0.55)
@@ -29346,6 +29396,7 @@ if perfil_garaje:
 
 if st.session_state.get("seccion_activa") == "perfil":
     st.markdown("## 👤 EDITAR MI PERFIL")
+    panel_preferencia_email(usuario_id, perfil=True)
     st.info("Puedes cambiar tu nombre público sin cambiar tu cuenta de acceso ni perder tus rutas, garaje o permisos.")
 
     with st.form("formulario_editar_nombre", clear_on_submit=False):
@@ -29601,6 +29652,7 @@ else:
 # =========================================================
 
 if st.session_state["seccion_activa"] == "menu":
+    panel_preferencia_email(usuario_id)
     mostrar_noticias_inicio()
 
 
@@ -31423,6 +31475,8 @@ if st.session_state["seccion_activa"] == "administracion":
             st.error(f"No se ha podido completar la gestión del muro: {error}")
 
     with tab_correo:
+        with st.expander("📧 Consentimientos y comunicaciones", expanded=True):
+            panel_admin_consentimientos(usuario_id)
         st.warning("Utiliza el envío masivo únicamente cuando exista una base jurídica válida para todos los destinatarios. Para comunicaciones promocionales, verifica la autorización aplicable y facilita la baja.")
         panel_admin_comunicados(usuario_id)
 
