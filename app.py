@@ -29076,10 +29076,11 @@ st.markdown("""
 }
 .fb-rutas-portada p {max-width:48ch; color:#f0f1e9; margin:20px 0 24px; line-height:1.5; font-size:clamp(1rem, 2vw, 1.15rem)}
 .fb-rutas-portada .fb-portada-explorar, .fb-rutas-portada .fb-portada-explorar:visited {
-    display:inline-flex; align-items:center; justify-content:center; text-align:center; padding:10px 16px; min-height:48px;
-    border:1px solid #ffffff48; border-radius:11px; background:#101719; color:#fff!important;
+    display:inline-flex; align-items:center; justify-content:center; text-align:center; padding:16px 30px; min-height:60px;
+    box-sizing:border-box; border:2px solid #ffe76b; border-radius:14px; background:#FFD400!important; color:#111!important;
+    font-size:1.15rem; font-weight:900; text-decoration:none!important; box-shadow:0 4px 18px #0008;
 }
-.fb-rutas-portada .fb-portada-explorar:hover {background:#26302f; border-color:#f4d568}
+.fb-rutas-portada .fb-portada-explorar:hover {background:#ffe76b!important; border-color:#fff}
 .st-key-fb_menu_miembros {
     padding:clamp(12px, 3vw, 26px); background:#192124;
     border:1px solid #736743; border-radius:18px; margin-bottom:18px;
@@ -29111,9 +29112,9 @@ st.markdown("""
 }
 .fb-portada-acciones {display:flex; align-items:stretch; gap:10px}
 @media(max-width:640px) {
-    .fb-portada-acciones {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px}
+    .fb-portada-acciones {display:grid; grid-template-columns:minmax(0,1fr); gap:7px}
     .fb-rutas-portada .fb-portada-acciones .fb-portada-explorar {
-        min-width:0; padding:8px 6px; font-size:.9rem; line-height:1.2;
+        width:100%; min-width:0; min-height:60px; padding:14px 10px; font-size:1.1rem; line-height:1.2;
     }
 }
 .fb-rutas-portada a:focus-visible {outline:3px solid #fff; outline-offset:4px}
@@ -29301,7 +29302,7 @@ if not autenticado:
         f'<h1>{titulo_portada}</h1>'
         f'<p>{textos["descripcion"]}</p>'
         '<div class="fb-portada-acciones">'
-        '<a class="fb-portada-explorar" href="?catalogo=1" target="_self">Ver rutas gratis</a>'
+        '<a class="fb-portada-explorar" href="?catalogo=1" target="_self">🏍️ VER RUTAS GRATIS →</a>'
         '</div>'
         f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
         'rel="noopener noreferrer">Compartir mi ruta</a></div>'
