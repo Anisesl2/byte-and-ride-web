@@ -29250,12 +29250,11 @@ if not autenticado:
     url_acceso_google = iniciar_google_oauth(ruta=clave_compartida)
 
     st.markdown('<span class="fb-login-marker"></span>', unsafe_allow_html=True)
-    st.caption("Antes de acceder con Google: Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. Consulta la información legal y tus derechos a continuación.")
-    mostrar_legal_familybike()
 
     if pegatina_publica and not clave_compartida:
         st.markdown(f'<a href="{FAMILYBIKE_PUBLIC_URL}">← Explorar rutas en Family Bike</a>', unsafe_allow_html=True)
         mostrar_mural_publico(pegatina_publica)
+        mostrar_legal_familybike()
         st.stop()
 
     url_proponer_ruta = html.escape(iniciar_google_oauth(proponer_ruta=True), quote=True)
@@ -29310,6 +29309,8 @@ if not autenticado:
         unsafe_allow_html=True,
     )
 
+    st.markdown(' <small>Al acceder con Google, Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. <a href="#fb-informacion-legal">Privacidad y derechos</a>.</small>', unsafe_allow_html=True)
+
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
         mostrar_mural_publico(pegatina_publica)
@@ -29331,6 +29332,8 @@ if not autenticado:
     </div>
     """, unsafe_allow_html=True)
 
+    st.markdown('<span id="fb-informacion-legal"></span>', unsafe_allow_html=True)
+    mostrar_legal_familybike()
     st.stop()
 
 
