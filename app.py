@@ -29209,6 +29209,7 @@ if not autenticado:
     )
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
+        st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
         mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
@@ -29521,7 +29522,6 @@ if st.session_state["seccion_activa"] == "menu":
             ("📅", "NOTICIAS QUEDADAS", "quedadas", "home_quedadas"),
             ("🏍️", "MI GARAJE", "garaje", "home_garaje"),
             ("👥", "COMUNIDAD", "comunidad", "home_comunidad"),
-            ("🤝", "COLABORADORES Y EMPRESAS", "colaboradores", "home_colaboradores"),
             ("📍", "SUBIR MI RUTA", "rutas", "home_subir"),
             ("👤", "EDITAR MI PERFIL", "perfil", "home_perfil"),
             ("🛒", "TIENDA FAMILY BIKE", "tienda", "home_tienda"),
@@ -29542,6 +29542,7 @@ if st.session_state["seccion_activa"] == "menu":
 
         st.link_button("🏁 NOTICIAS MOTOGP", "https://motomundo.net/category/motogp/", use_container_width=True)
         st.link_button("📲 DESCARGAR APP INTERMOTO", "https://intermoto.app/invite?cod=WGtVbxcDoB", use_container_width=True)
+        st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
 
         if es_admin:
             if st.button("⚙️ ADMINISTRACIÓN FAMILY BIKE", key="home_admin", use_container_width=True):
