@@ -1076,17 +1076,31 @@ def panel_preferencia_email(usuario_id, perfil=False):
         actual = filas[0] if filas else None
         if not perfil and actual and actual["version"] == "2026-12-12":
             return
-        with st.container(border=True):
-            st.markdown("### 📧 Avisos de Family Bike")
-            st.write("¿Quieres recibir por correo electrónico novedades, rutas y eventos de Family Bike? Es voluntario y puedes cambiar tu decisión en Mi perfil o escribiendo a anises718@gmail.com.")
+        def mostrar_opciones():
+            st.markdown("""<div style="background:#171717;color:#eeff00;border:1px solid #eeff00;border-radius:12px;padding:18px;text-align:center;font-size:24px;font-weight:900">🏍️ FAMILY BIKE</div>""", unsafe_allow_html=True)
+            st.markdown("### 📧 ¿Quieres recibir avisos moteros?")
+            st.write("Recibe por correo electrónico novedades, rutas y eventos de Family Bike. Es voluntario y puedes seguir utilizando la comunidad aunque rechaces los avisos.")
+            st.caption("Puedes cambiar tu decisión en Mi perfil o escribiendo a anises718@gmail.com.")
             if actual:
                 st.caption("Estado: " + ("Aceptado" if actual["aceptado"] else "Rechazado"))
             c1, c2 = st.columns(2)
-            aceptar = c1.button("Aceptar recibir correos", key="fb_email_si", use_container_width=True)
-            rechazar = c2.button("No, gracias / Darme de baja", key="fb_email_no", use_container_width=True)
+            aceptar = c1.button("Sí, recibir avisos", key="fb_email_si", use_container_width=True)
+            rechazar = c2.button("No, gracias / Darme de baja" if perfil else "No, gracias", key="fb_email_no", use_container_width=True)
             if aceptar or rechazar:
-                cliente.rpc("fb_guardar_consentimiento_email", {"p_aceptado": aceptar}).execute()
-                st.rerun()
+                try:
+                    cliente.rpc("fb_guardar_consentimiento_email", {"p_aceptado": aceptar}).execute()
+                except Exception:
+                    st.error("No se ha podido guardar tu decisión. Inténtalo de nuevo.")
+                else:
+                    st.rerun()
+        if perfil:
+            with st.container(border=True):
+                mostrar_opciones()
+        elif hasattr(st, "dialog"):
+            st.dialog("Avisos de Family Bike", width="large")(mostrar_opciones)()
+        else:
+            with st.container(border=True):
+                mostrar_opciones()
     except Exception:
         st.caption("Preferencias de correo temporalmente no disponibles.")
 
@@ -29337,6 +29351,9 @@ if not usuario_id:
 if "seccion_activa" not in st.session_state:
     st.session_state["seccion_activa"] = "menu"
 
+if st.session_state["seccion_activa"] != "perfil":
+    panel_preferencia_email(usuario_id)
+
 pegatina_compartida = id_pegatina_compartida()
 if pegatina_compartida:
     st.session_state["pegatina_compartida"] = pegatina_compartida
@@ -29665,7 +29682,6 @@ else:
 # =========================================================
 
 if st.session_state["seccion_activa"] == "menu":
-    panel_preferencia_email(usuario_id)
     mostrar_noticias_inicio()
 
 
