@@ -29541,6 +29541,7 @@ if st.session_state["seccion_activa"] == "menu":
                         st.rerun()
 
         st.link_button("🏁 NOTICIAS MOTOGP", "https://motomundo.net/category/motogp/", use_container_width=True)
+        st.link_button("📲 DESCARGAR APP INTERMOTO", "https://intermoto.app/invite?cod=WGtVbxcDoB", use_container_width=True)
 
         if es_admin:
             if st.button("⚙️ ADMINISTRACIÓN FAMILY BIKE", key="home_admin", use_container_width=True):
