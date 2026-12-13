@@ -812,6 +812,52 @@ hr {
         font-size: 28px;
     }
 }
+
+/* Family Bike: contraste estable en Chrome, Safari y Android */
+@layer fb_contraste {
+  .stApp:not(:has(.fb-admin-terminal)) :is(
+    .stButton button[kind="primary"],button[data-testid="stBaseButton-primary"],
+    .stFormSubmitButton button,[data-testid="stFormSubmitButton"] button,
+    .stLinkButton a,[data-testid="stLinkButton"] a,a[data-testid^="stBaseLinkButton"],
+    .stDownloadButton button,[data-testid="stDownloadButton"] button,
+    .fb-portada-explorar,.fb26ir,.st-key-fb26join button,a[href*="FAMILYBIKE.apk"]
+  ):not(.st-key-fb_menu_miembros *):not([role="dialog"] *) {
+    background:#FFD400!important;
+    border-color:#FFD400!important;
+    color:#080808!important;
+    -webkit-text-fill-color:#080808!important;
+    text-shadow:none!important;
+    font-weight:800!important;
+  }
+  .stApp:not(:has(.fb-admin-terminal)) :is(
+    .stButton button[kind="primary"],button[data-testid="stBaseButton-primary"],
+    .stFormSubmitButton button,[data-testid="stFormSubmitButton"] button,
+    .stLinkButton a,[data-testid="stLinkButton"] a,a[data-testid^="stBaseLinkButton"],
+    .stDownloadButton button,[data-testid="stDownloadButton"] button,
+    .fb-portada-explorar,.fb26ir,.st-key-fb26join button,a[href*="FAMILYBIKE.apk"]
+  ):not(.st-key-fb_menu_miembros *):not([role="dialog"] *):is(:hover,:focus-visible,:active) {
+    background:#FFE465!important;
+    border-color:#FFE465!important;
+  }
+  .stApp .st-key-fb_menu_miembros :is(button,a) {
+    background:#242c36!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+  }
+  .stApp .st-key-fb_menu_miembros :is(button,a):is(:hover,:focus-visible,:active) {
+    background:#303b49!important;
+    border-color:#FFD400!important;
+  }
+  .stApp :is(.stButton button,.stFormSubmitButton button,[data-testid="stFormSubmitButton"] button,
+    .stLinkButton a,[data-testid="stLinkButton"] a,a[data-testid^="stBaseLinkButton"],
+    .stDownloadButton button,[data-testid="stDownloadButton"] button,.fb-portada-explorar,.fb26ir,
+    .st-key-fb_menu_miembros button,.st-key-fb_menu_miembros a,.st-key-fb26join button,a[href*="FAMILYBIKE.apk"]) * {
+    color:inherit!important;
+    -webkit-text-fill-color:currentColor!important;
+    text-shadow:none!important;
+    font-weight:inherit!important;
+  }
+}
 </style>
 """, unsafe_allow_html=True)
 
