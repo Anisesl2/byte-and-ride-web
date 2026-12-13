@@ -30072,30 +30072,31 @@ if st.session_state.get("seccion_activa") == "perfil":
 # CABECERA
 # =========================================================
 
-col_usuario, col_salir = st.columns([4, 1])
+if st.session_state.get("seccion_activa") != "administracion":
+    col_usuario, col_salir = st.columns([4, 1])
 
-with col_usuario:
+    with col_usuario:
 
-    st.markdown(
-        f"""
-        <div class="garaje-card">
-            <div class="garaje-titulo">🏍️ FAMILY BIKE</div>
-            <div class="garaje-subtitulo">
-                Usuario: <strong>{escapar(username_actual)}</strong>
+        st.markdown(
+            f"""
+            <div class="garaje-card">
+                <div class="garaje-titulo">🏍️ FAMILY BIKE</div>
+                <div class="garaje-subtitulo">
+                    Usuario: <strong>{escapar(username_actual)}</strong>
+                </div>
+                <div class="garaje-subtitulo">
+                    Bienvenido a FAMILY BIKE
+                </div>
             </div>
-            <div class="garaje-subtitulo">
-                Bienvenido a FAMILY BIKE
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+            """,
+            unsafe_allow_html=True
+        )
 
-with col_salir:
+    with col_salir:
 
-    if st.button("CERRAR SESIÓN", use_container_width=True):
-        cerrar_sesion()
-        st.rerun()
+        if st.button("CERRAR SESIÓN", use_container_width=True):
+            cerrar_sesion()
+            st.rerun()
 
 
 # =========================================================
@@ -30434,7 +30435,7 @@ if st.session_state["seccion_activa"] == "menu":
 # NAVEGACIÓN: BOTÓN VOLVER AL MENÚ
 # =========================================================
 
-else:
+elif st.session_state["seccion_activa"] != "administracion":
 
     if st.button(
         "← VOLVER AL MENÚ PRINCIPAL",
@@ -31796,1105 +31797,962 @@ if st.session_state["seccion_activa"] == "administracion":
         st.error("No tienes permisos para acceder a esta sección.")
         st.session_state["seccion_activa"] = "menu"
         st.stop()
-    with st.expander("Comunidad · Estadísticas, rutas y ventajas"):
-        if st.checkbox("Abrir herramientas de comunidad", key="fb26tools"):
-            try:fb_panel26(usuario_id)
-            except Exception as e:
-                fb_log(e);st.error("Comprueba 01_supabase.sql y SUPABASE_SERVICE_ROLE_KEY.")
-
-    st.markdown(
-        """
-        <style>
-        .stApp:has(.fb-admin-terminal) {
-            --fb-bg: #090e0d;
-            --fb-surface: #0e1613;
-            --fb-card: #151f1a;
-            --fb-text: #deebe3;
-            --fb-muted: #a5b8aa;
-            --fb-line: #364b40;
-            --fb-accent: #93f5b1;
-            --fb-admin-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
-        }
-        .stApp:has(.fb-admin-terminal) [data-testid="stAppViewContainer"] {
-            background: var(--fb-bg) !important;
-        }
-        [data-testid="stMainBlockContainer"]:has(.fb-admin-terminal) {
-            max-width: 1180px !important;
-        }
-        [data-testid="stMainBlockContainer"]:has(.fb-admin-terminal)
-        :is(h1,h2,h3,h4,p,label,button,input,textarea,a,code,.stat-label,.stat-number),
-        .fb-admin-terminal {
-            font-family: var(--fb-admin-mono) !important;
-        }
-        .fb-admin-terminal {
-            border: 1px solid var(--fb-line);
-            border-left: 3px solid var(--fb-accent);
-            border-radius: 4px;
-            background: var(--fb-surface);
-            padding: clamp(14px, 3vw, 26px);
-        }
-        .fb-admin-terminal .fb-admin-path {
-            color: var(--fb-accent) !important;
-            -webkit-text-fill-color: var(--fb-accent) !important;
-            font-size: .82rem;
-            overflow-wrap: anywhere;
-        }
-        .fb-admin-terminal h1 {
-            padding: .4rem 0 0;
-            margin: 0;
-            font-size: clamp(1.3rem, 4vw, 2rem);
-            line-height: 1.2;
-        }
-        .stApp:has(.fb-admin-terminal) div[data-testid="stButton"] button[kind="secondary"],
-        .stApp:has(.fb-admin-terminal) :is(.stFormSubmitButton button, .stLinkButton a) {
-            border-radius: 4px !important;
-            min-height: 42px !important;
-            padding: 6px 12px !important;
-        }
-        .stApp:has(.fb-admin-terminal) div[data-testid="stButton"] button[kind="secondary"]:hover {
-            background: #23372b !important;
-        }
-        .stApp:has(.fb-admin-terminal) .st-key-volver_menu button {
-            width: auto !important;
-        }
-        .stApp:has(.fb-admin-terminal) :is([data-testid="stExpander"], [data-testid="stForm"],
-        [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stFileUploaderDropzone"],
-        .stat-box, .news-card) {
-            border-radius: 4px !important;
-        }
-        .stApp:has(.fb-admin-terminal) :is(input,textarea,[data-baseweb="select"] > div) {
-            background: var(--fb-card) !important;
-            border-radius: 4px !important;
-        }
-        .stApp:has(.fb-admin-terminal) [role="tablist"] {
-            border-bottom: 1px solid var(--fb-line);
-        }
-        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"] {
-            padding-inline: .75rem;
-            min-height: 42px;
-            white-space: nowrap;
-        }
-        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"][aria-selected="true"] {
-            background: var(--fb-surface) !important;
-        }
-        .stApp:has(.fb-admin-terminal) button[data-baseweb="tab"][aria-selected="true"] p {
-            color: var(--fb-accent) !important;
-            -webkit-text-fill-color: var(--fb-accent) !important;
-        }
-        .stApp:has(.fb-admin-terminal) :is(button, a):focus-visible {
-            outline: 2px solid var(--fb-accent);
-            outline-offset: 2px;
-        }
-        .stApp:has(.fb-admin-terminal) .footer { display: none; }
-        </style>
-        <div class="fb-admin-terminal">
-            <div class="fb-admin-path" aria-hidden="true">C:&#92;FAMILYBIKE&#92;ADMIN&gt;_</div>
-            <h1>Consola de administración</h1>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    (
-        tab_rutas, tab_usuarios, tab_garajes,
-        tab_quedadas, tab_noticias, tab_admins, tab_correo, tab_mural_admin, tab_supabase,
-    ) = st.tabs([
-        "Rutas",
-        "Usuarios",
-        "Limpiar fotos antiguas",
-        "Quedadas",
-        "Noticias",
-        "Administradores",
-        "Enviar correo",
-        "Muro de pegatinas",
-        "Supabase",
-    ])
-
-    with tab_supabase:
-        fb_ex_panel(usuario_id)
-
-    with tab_mural_admin:
-        st.markdown("### MODERACIÓN DEL MURO DE PEGATINAS")
-        if st.session_state.pop("fb_mural_admin_borrado", False):
-            st.success("Pegatina eliminada del muro.")
-        try:
-            cliente_mural_admin = cliente_admin_comunicados(usuario_id)
-            pegatinas_admin = []
-            offset_mural_admin = 0
-            while True:
-                lote_mural_admin = (cliente_mural_admin.table("familybike_mural_pegatinas")
-                    .select("id,nombre_grupo").order("id", desc=True)
-                    .range(offset_mural_admin, offset_mural_admin + 99).execute()).data or []
-                pegatinas_admin.extend(lote_mural_admin)
-                if len(lote_mural_admin) < 100:
-                    break
-                offset_mural_admin += 100
-            st.metric("Pegatinas publicadas", len(pegatinas_admin))
-            filtro_mural_admin = st.text_input("Buscar grupo motero", key="fb_admin_filtro_mural").strip().casefold()
-            opciones_mural_admin = {str(e["id"]): e for e in pegatinas_admin
-                if filtro_mural_admin in (e.get("nombre_grupo") or "").casefold()}
-            if not opciones_mural_admin:
-                st.info("No hay pegatinas que mostrar.")
-            else:
-                seleccion_mural_admin = st.selectbox("Selecciona una pegatina", list(opciones_mural_admin),
-                    format_func=lambda k: f"{opciones_mural_admin[k]['nombre_grupo']} · ID {k}",
-                    key="fb_admin_seleccion_mural")
-                imagen_admin = (cliente_mural_admin.table("familybike_mural_pegatinas")
-                    .select("id,nombre_grupo,imagen_webp").eq("id", seleccion_mural_admin)
-                    .limit(1).execute()).data or []
-                if imagen_admin:
-                    col_imagen_admin, col_accion_admin = st.columns([1, 2])
-                    with col_imagen_admin:
-                        mostrar_pegatina_mural(imagen_admin[0])
-                    with col_accion_admin:
-                        confirmar_mural_admin = st.checkbox("Confirmo que quiero eliminar esta pegatina definitivamente",
-                            key=f"fb_admin_confirmar_mural_{seleccion_mural_admin}")
-                        if st.button("🗑️ ELIMINAR PEGATINA", disabled=not confirmar_mural_admin,
-                                     key=f"fb_admin_borrar_mural_{seleccion_mural_admin}"):
-                            cliente_borrado_mural = cliente_admin_comunicados(usuario_id)
-                            cliente_borrado_mural.table("familybike_mural_me_gusta").delete().eq("pegatina_id", seleccion_mural_admin).execute()
-                            borrado_mural = cliente_borrado_mural.table("familybike_mural_pegatinas").delete().eq("id", seleccion_mural_admin).execute()
-                            if not borrado_mural.data:
-                                raise ValueError("No se ha confirmado el borrado de la pegatina.")
-                            cargar_mural_publico.clear()
-                            st.session_state["fb_mural_admin_borrado"] = True
-                            st.rerun()
-        except Exception as error:
-            st.error(f"No se ha podido completar la gestión del muro: {error}")
-
-    with tab_correo:
-        with st.expander("📧 Consentimientos y comunicaciones", expanded=True):
-            panel_admin_consentimientos(usuario_id)
-        st.warning("Utiliza el envío masivo únicamente cuando exista una base jurídica válida para todos los destinatarios. Para comunicaciones promocionales, verifica la autorización aplicable y facilita la baja.")
-        panel_admin_comunicados(usuario_id)
-
-    with tab_rutas:
-        st.markdown("### RUTAS PUBLICADAS")
-        fb_panel_eliminar_publicadas(usuario_id)
+    import sys as _ide_sys
+    import html as _ide_html
+    from datetime import datetime as _ide_dt, timezone as _ide_tz
+    _ide_files = {
+        "rutas": ("rutas", "Rutas", "Publicaciones, propuestas, trazados y comentarios"),
+        "usuarios": ("usuarios", "Usuarios", "Cuentas registradas y perfiles"),
+        "quedadas": ("quedadas", "Quedadas", "Eventos, horarios y participantes"),
+        "noticias": ("noticias", "Noticias", "Publicaciones y contenido destacado"),
+        "mural_admin": ("muro", "Muro de pegatinas", "Moderación de pegatinas de grupos"),
+        "comunidad": ("comunidad", "Comunidad", "Estadísticas, rutas destacadas y ventajas"),
+        "correo": ("correo", "Correo", "Consentimientos y comunicaciones"),
+        "admins": ("permisos", "Administradores", "Cuentas con acceso al panel"),
+        "garajes": ("limpieza", "Fotos antiguas", "Limpieza de fotos del antiguo garaje"),
+        "supabase": ("supabase", "Supabase", "Explorador de tablas en modo lectura"),
+    }
+    _ide_version = _ide_sys.version.split()[0]
+    _ide_user = _ide_html.escape(str(username_actual))
+    st.markdown("""
+<style>
+.stApp:has(.fb-ide){
+ --ide-bg:#0d1119;--ide-panel:#151b27;--ide-line:#30394a;--ide-fg:#d9e2f1;--ide-muted:#a2afc5;
+ --ide-blue:#81c5ff;--ide-green:#78e1be;--ide-font:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+ --fb-bg:var(--ide-bg);--fb-card:var(--ide-panel);--fb-surface:var(--ide-panel);--fb-line:var(--ide-line);
+ --fb-accent:var(--ide-blue);--fb-text:var(--ide-fg);--fb-muted:var(--ide-muted);
+ background:var(--ide-bg)!important;color:var(--ide-fg)!important}
+.stApp:has(.fb-ide) :is([data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]){background:var(--ide-bg)!important}
+.stApp:has(.fb-ide) [data-testid="stMainBlockContainer"]{max-width:1480px!important;padding:1.2rem 3% 3rem!important}
+.stApp:has(.fb-ide) :is(.footer,.garaje-card){display:none!important}
+.stApp:has(.fb-ide) :is(p,label,h1,h2,h3,h4,button,a,input,textarea,code,pre,summary,[data-baseweb="select"],[data-testid="stMetricValue"]),.fb-ide,.ide-code,.ide-tree,.ide-shell,.ide-status,.ide-tab{
+ font-family:var(--ide-font)!important;text-shadow:none!important;letter-spacing:normal!important}
+.stApp:has(.fb-ide) :is(h1,h2,h3,h4){color:#c3d9fa!important;-webkit-text-fill-color:#c3d9fa!important;font-size:1.04rem!important;text-align:left!important}
+.stApp:has(.fb-ide) :is(label,p,[data-testid="stCaptionContainer"] p){color:var(--ide-fg)!important;-webkit-text-fill-color:var(--ide-fg)!important}
+.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a){
+ background:#222d40!important;border:1px solid #40516a!important;border-radius:5px!important;box-shadow:none!important;min-height:40px!important;
+ color:#e4edff!important;font-weight:500!important;text-transform:none!important;transform:none!important}
+.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a) p{color:inherit!important;-webkit-text-fill-color:currentColor!important;font-size:14px!important;font-weight:500!important}
+.stApp:has(.fb-ide) :is(.stButton,.stFormSubmitButton) button[kind="primary"]{background:#18548c!important;border-color:#5097dc!important}
+.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a):hover{background:#304567!important;border-color:#8ecaff!important}
+.stApp:has(.fb-ide) button:disabled{opacity:.55!important}
+.stApp:has(.fb-ide) :focus-visible{outline:2px solid #8ccaff!important;outline-offset:2px}
+.stApp:has(.fb-ide) :is([data-testid="stForm"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"]){
+ border-color:var(--ide-line)!important;background:var(--ide-panel)!important;border-radius:5px!important}
+.stApp:has(.fb-ide) :is(input,textarea,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]){
+ background:#0c1320!important;color:#e3edff!important;-webkit-text-fill-color:#e3edff!important;border-color:#42516a!important;border-radius:4px!important}
+.stApp:has(.fb-ide) :is(input,textarea)::placeholder{-webkit-text-fill-color:#93a4bf!important}
+.fb-ide,.ide-tab,.ide-status{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
+.fb-ide{background:#191f2c;border:1px solid var(--ide-line);border-radius:8px 8px 0 0;padding:13px 18px;color:#b1c2da}
+.fb-ide strong{color:#eef5ff;font-size:16px}.fb-ide em{font-style:normal;color:var(--ide-green);margin-left:auto;overflow-wrap:anywhere}
+.fb-ide svg{width:26px;height:26px}.ide-tree{padding:10px 0;color:#a6bad6;font-size:12px;line-height:2}
+.ide-tree b{color:#e0e8fa;font-size:14px}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"]{display:flex;gap:3px;flex-direction:column;align-items:stretch}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label{margin:0!important;padding:9px 10px!important;border-left:3px solid transparent;cursor:pointer;min-height:39px}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label>div:first-child{width:1px!important;opacity:0;position:absolute}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p{font-size:14px!important;font-weight:400!important;white-space:nowrap}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p:before{content:"◆ ";color:#75bbf7;-webkit-text-fill-color:#75bbf7}
+.stApp:has(.fb-ide) .st-key-ide_tree label:hover{background:#1b263b}
+.stApp:has(.fb-ide) .st-key-ide_tree label:has(input:checked){background:#203554;border-color:#78bfff}
+.stApp:has(.fb-ide) .st-key-ide_tree label:focus-within{outline:1px solid #82bdff}
+.ide-tab{background:#151c28;border-bottom:1px solid var(--ide-line);color:#98a9c5}
+.ide-tab b{border-top:2px solid #76b8ff;background:#202a3c;color:#f7d888;padding:10px 15px}
+.ide-code{background:#101622;padding:14px 0;border-bottom:1px solid var(--ide-line);font-size:14px;line-height:1.9;overflow:auto;white-space:nowrap;color:#c9d6ec}
+.ide-code i{display:inline-block;width:42px;text-align:right;padding-right:15px;color:#7185a5;font-style:normal;user-select:none}
+.ide-code b{color:#cb9aff}.ide-code strong{color:#7ac8ff}.ide-code span{color:#a7dca1}.ide-code small{color:#91a5bd;font-size:13px}
+.ide-shell{background:#090e16;padding:14px 18px;border-top:1px solid #42506a;font-size:13px;color:#b2c2d9;line-height:1.85;overflow-wrap:anywhere}
+.ide-shell b{color:#86c9ff}.ide-shell span{color:#77dfb5}.ide-status{padding:6px 12px;background:#193b60;color:#e0efff;font-size:12px;justify-content:space-between}
+@media(max-width:760px){
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"]{flex-direction:row;flex-wrap:wrap}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label{padding:6px!important;min-height:36px}
+.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p{font-size:12px!important}
+.ide-code{font-size:12px}.ide-code i{width:28px;padding-right:9px}.ide-tab{font-size:11px;gap:6px}.fb-ide{gap:9px;padding:10px}.ide-tree{padding:0}}
+</style>
+""",unsafe_allow_html=True)
+    st.markdown(f"""<div class="fb-ide fb-admin-terminal"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#65b4ef" d="M8 14V6Q8 2 14 2H20Q24 2 24 6V12Q24 16 19 16H12Q6 16 6 23H4Q1 23 1 17V14Q1 9 6 9H16V8H8Z"/><circle cx="12" cy="5" r="1.5" fill="#121923"/><path fill="#ffda74" d="M24 18V26Q24 30 18 30H12Q8 30 8 26V21Q8 17 13 17H20Q26 17 26 9H28Q31 9 31 15V18Q31 23 26 23H16V24H24Z"/><circle cx="20" cy="27" r="1.5" fill="#121923"/></svg><strong>Family Bike</strong> / admin / app.py <em>● {_ide_user} · administrador</em></div>""",unsafe_allow_html=True)
+    _ide_nav,_ide_main=st.columns([1,3.8],gap="medium")
+    with _ide_nav:
+        st.markdown('<div class="ide-tree">EXPLORADOR<br><b>▾ familybike / admin</b></div>',unsafe_allow_html=True)
+        _ide_sel=st.radio("Módulos de administración",list(_ide_files),format_func=lambda x:_ide_files[x][0]+".py",
+                          key="ide_tree",label_visibility="collapsed")
         st.divider()
-        with st.expander("⭐ MODERAR COMENTARIOS DE RUTAS"):
+        if st.button("← Volver a la web",key="ide_back",use_container_width=True):
+            st.session_state["seccion_activa"]="menu"
+            st.session_state.pop("pegatina_compartida",None)
+            st.session_state.pop("fb_ruta_elegida",None)
+            st.rerun()
+        if st.button("Cerrar sesión",key="ide_logout",use_container_width=True):
+            cerrar_sesion()
+            st.rerun()
+    _ide_file,_ide_title,_ide_info=_ide_files[_ide_sel]
+    _ide_hist=st.session_state.setdefault("fb_ide_hist",[])
+    if not _ide_hist or _ide_hist[-1][1]!=_ide_file:
+        _ide_hist.append((_ide_dt.now(_ide_tz.utc).strftime("%H:%M:%S"),_ide_file))
+        del _ide_hist[:-3]
+    with _ide_main:
+        st.markdown(f"""<div class="ide-tab"><b>{_ide_file}.py</b> admin &nbsp;›&nbsp; {_ide_title}</div>
+<div class="ide-code"><div><i>1</i><small># {_ide_info}</small></div><div><i>2</i><b>if</b> <strong>comprobar_es_admin</strong>(usuario_id):</div><div><i>3</i>&nbsp;&nbsp;&nbsp;&nbsp;seccion = <span>"{_ide_title}"</span></div></div>""",unsafe_allow_html=True)
+        if _ide_sel=="comunidad":
             try:
-                comentarios_admin = (supabase.table("familybike_comentarios")
-                                     .select("id,ruta_clave,contenido,usuario_id,created_at")
-                                     .order("created_at", desc=True).limit(100).execute()).data or []
-                for comentario in comentarios_admin:
-                    st.write(f"**{comentario['ruta_clave']}** · {comentario['contenido']}")
-                    if st.button("Eliminar opinión", key=f"fb_admin_del_{comentario['id']}"):
-                        supabase.table("familybike_comentarios").delete().eq("id", comentario["id"]).execute()
-                        st.rerun()
-            except Exception:
-                st.warning("No se han podido cargar los comentarios de las rutas.")
+                fb_panel26(usuario_id)
+            except Exception as e:
+                fb_log(e)
+                st.error("Comprueba 01_supabase.sql y SUPABASE_SERVICE_ROLE_KEY.")
 
-        editar_trazado_admin()
-        st.divider()
-        st.markdown("### MODERACIÓN DE RUTAS")
-        try:
-            pendientes = (
-                supabase.table("familybike_rutas_propuestas")
-                .select("id,nombre,url,descripcion,usuario_id,created_at,trazado_gpx")
-                .eq("estado", "pendiente")
-                .order("created_at")
-                .execute()
-            ).data or []
-            st.metric("Pendientes de revisión", len(pendientes))
-            if not pendientes:
-                st.success("No hay rutas pendientes.")
-            for propuesta in pendientes:
-                with st.container(border=True):
-                    st.markdown(f"**{escapar(propuesta['nombre'])}**")
-                    if propuesta.get("descripcion"):
-                        st.write(propuesta["descripcion"])
-                    st.caption(f"Usuario: {propuesta['usuario_id']}")
-                    if enlace_google_maps_valido(propuesta["url"]):
-                        st.link_button("ABRIR GOOGLE MAPS", propuesta["url"])
-                    try:
-                        normalizar_trazado(propuesta.get("trazado_gpx"))
-                        tiene_gpx = True
-                    except ValueError:
-                        tiene_gpx = False
+        elif _ide_sel=="supabase":
+            fb_ex_panel(usuario_id)
 
-                    gpx_revision = None
-                    if tiene_gpx:
-                        st.caption("Esta propuesta incluye el trazado GPX.")
-                    else:
-                        gpx_revision = st.file_uploader(
-                            "Adjunta el GPX para aprobar esta ruta",
-                            type=["gpx"],
-                            key=f"fb_gpx_revision_{propuesta['id']}",
-                        )
-
-                    col_aprobar, col_rechazar = st.columns(2)
-                    with col_aprobar:
-                        if st.button(
-                            "✅ APROBAR", key=f"aprobar_{propuesta['id']}",
-                            disabled=not tiene_gpx and gpx_revision is None,
-                            use_container_width=True,
-                        ):
-                            try:
-                                cambios = {"estado": "aprobada"}
-                                if gpx_revision is not None:
-                                    cambios["trazado_gpx"] = leer_trazado_gpx(gpx_revision.getvalue())
-                                respuesta = (
-                                    supabase.table("familybike_rutas_propuestas").update(cambios)
-                                    .eq("id", propuesta["id"]).eq("estado", "pendiente").execute()
-                                )
-                                if respuesta.data:
-                                    cargar_rutas_publicas.clear()
-                                    cargar_trazados.clear()
-                                    st.rerun()
-                                else:
-                                    st.warning("La propuesta ya se revisó o no tienes permisos para actualizarla.")
-                            except ValueError as error:
-                                st.error(str(error))
-                            except Exception as error:
-                                st.error(f"No se pudo aprobar: {error}")
-                    with col_rechazar:
-                        if st.button("❌ RECHAZAR", key=f"rechazar_{propuesta['id']}",
-                                     use_container_width=True):
-                            try:
-                                supabase.table("familybike_rutas_propuestas").update(
-                                    {"estado": "rechazada"}
-                                ).eq("id", propuesta["id"]).eq(
-                                    "estado", "pendiente"
-                                ).execute()
+        elif _ide_sel=="mural_admin":
+            st.markdown("### MODERACIÓN DEL MURO DE PEGATINAS")
+            if st.session_state.pop("fb_mural_admin_borrado", False):
+                st.success("Pegatina eliminada del muro.")
+            try:
+                cliente_mural_admin = cliente_admin_comunicados(usuario_id)
+                pegatinas_admin = []
+                offset_mural_admin = 0
+                while True:
+                    lote_mural_admin = (cliente_mural_admin.table("familybike_mural_pegatinas")
+                        .select("id,nombre_grupo").order("id", desc=True)
+                        .range(offset_mural_admin, offset_mural_admin + 99).execute()).data or []
+                    pegatinas_admin.extend(lote_mural_admin)
+                    if len(lote_mural_admin) < 100:
+                        break
+                    offset_mural_admin += 100
+                st.metric("Pegatinas publicadas", len(pegatinas_admin))
+                filtro_mural_admin = st.text_input("Buscar grupo motero", key="fb_admin_filtro_mural").strip().casefold()
+                opciones_mural_admin = {str(e["id"]): e for e in pegatinas_admin
+                    if filtro_mural_admin in (e.get("nombre_grupo") or "").casefold()}
+                if not opciones_mural_admin:
+                    st.info("No hay pegatinas que mostrar.")
+                else:
+                    seleccion_mural_admin = st.selectbox("Selecciona una pegatina", list(opciones_mural_admin),
+                        format_func=lambda k: f"{opciones_mural_admin[k]['nombre_grupo']} · ID {k}",
+                        key="fb_admin_seleccion_mural")
+                    imagen_admin = (cliente_mural_admin.table("familybike_mural_pegatinas")
+                        .select("id,nombre_grupo,imagen_webp").eq("id", seleccion_mural_admin)
+                        .limit(1).execute()).data or []
+                    if imagen_admin:
+                        col_imagen_admin, col_accion_admin = st.columns([1, 2])
+                        with col_imagen_admin:
+                            mostrar_pegatina_mural(imagen_admin[0])
+                        with col_accion_admin:
+                            confirmar_mural_admin = st.checkbox("Confirmo que quiero eliminar esta pegatina definitivamente",
+                                key=f"fb_admin_confirmar_mural_{seleccion_mural_admin}")
+                            if st.button("🗑️ ELIMINAR PEGATINA", disabled=not confirmar_mural_admin,
+                                         key=f"fb_admin_borrar_mural_{seleccion_mural_admin}"):
+                                cliente_borrado_mural = cliente_admin_comunicados(usuario_id)
+                                cliente_borrado_mural.table("familybike_mural_me_gusta").delete().eq("pegatina_id", seleccion_mural_admin).execute()
+                                borrado_mural = cliente_borrado_mural.table("familybike_mural_pegatinas").delete().eq("id", seleccion_mural_admin).execute()
+                                if not borrado_mural.data:
+                                    raise ValueError("No se ha confirmado el borrado de la pegatina.")
+                                cargar_mural_publico.clear()
+                                st.session_state["fb_mural_admin_borrado"] = True
                                 st.rerun()
-                            except Exception as error:
-                                st.error(f"No se pudo rechazar: {error}")
-        except Exception as error:
-            st.error("No se pudieron cargar las propuestas. Ejecuta primero el SQL adjunto.")
-            st.code(str(error))
+            except Exception as error:
+                st.error(f"No se ha podido completar la gestión del muro: {error}")
 
-    # =====================================================
-    # ESTADÍSTICAS DE USUARIOS REGISTRADOS
-    # =====================================================
+        elif _ide_sel=="correo":
+            with st.expander("📧 Consentimientos y comunicaciones", expanded=True):
+                panel_admin_consentimientos(usuario_id)
+            st.warning("Utiliza el envío masivo únicamente cuando exista una base jurídica válida para todos los destinatarios. Para comunicaciones promocionales, verifica la autorización aplicable y facilita la baja.")
+            panel_admin_comunicados(usuario_id)
 
-    with tab_usuarios:
-        st.markdown("### 👥 USUARIOS REGISTRADOS")
-        st.caption("Nombres de acceso. Las rutas aprobadas se conservan al eliminar una cuenta.")
+        elif _ide_sel=="rutas":
+            st.markdown("### RUTAS PUBLICADAS")
+            fb_panel_eliminar_publicadas(usuario_id)
+            st.divider()
+            with st.expander("⭐ MODERAR COMENTARIOS DE RUTAS"):
+                try:
+                    comentarios_admin = (supabase.table("familybike_comentarios")
+                                         .select("id,ruta_clave,contenido,usuario_id,created_at")
+                                         .order("created_at", desc=True).limit(100).execute()).data or []
+                    for comentario in comentarios_admin:
+                        st.write(f"**{comentario['ruta_clave']}** · {comentario['contenido']}")
+                        if st.button("Eliminar opinión", key=f"fb_admin_del_{comentario['id']}"):
+                            supabase.table("familybike_comentarios").delete().eq("id", comentario["id"]).execute()
+                            st.rerun()
+                except Exception:
+                    st.warning("No se han podido cargar los comentarios de las rutas.")
 
-        try:
-            # Se usa el cliente normal para la lista, respetando RLS.
-            perfiles = []
-            offset = 0
-            while True:
-                pagina = (
-                    supabase.table("profiles")
-                    .select("id,username")
-                    .order("username")
-                    .range(offset, offset + 499)
+            editar_trazado_admin()
+            st.divider()
+            st.markdown("### MODERACIÓN DE RUTAS")
+            try:
+                pendientes = (
+                    supabase.table("familybike_rutas_propuestas")
+                    .select("id,nombre,url,descripcion,usuario_id,created_at,trazado_gpx")
+                    .eq("estado", "pendiente")
+                    .order("created_at")
                     .execute()
                 ).data or []
-                perfiles.extend(pagina)
-                if len(pagina) < 500:
-                    break
-                offset += 500
-
-            st.metric("Total de perfiles", len(perfiles))
-            filtro_usuario = st.text_input(
-                "🔎 Buscar por nombre de usuario",
-                key="admin_buscar_usuario"
-            ).strip().casefold()
-            visibles = [
-                p for p in perfiles
-                if filtro_usuario in (p.get("username") or "").casefold()
-            ]
-            st.caption(f"Mostrando {len(visibles)} usuarios")
-
-            for perfil in visibles:
-                uid = str(perfil["id"])
-                nombre = perfil.get("username") or "Sin nombre"
-                with st.expander(f"👤 {nombre}"):
-                    if uid == str(usuario_id):
-                        st.info("No puedes eliminar tu propia cuenta desde este panel.")
-                        continue
-
-                    confirmar = st.checkbox(
-                        f"Confirmo que quiero eliminar la cuenta de {nombre}",
-                        key=f"confirmar_borrado_usuario_{uid}"
-                    )
-                    if st.button(
-                        "🗑️ ELIMINAR USUARIO",
-                        key=f"borrar_usuario_{uid}",
-                        disabled=not confirmar,
-                        use_container_width=True
-                    ):
+                st.metric("Pendientes de revisión", len(pendientes))
+                if not pendientes:
+                    st.success("No hay rutas pendientes.")
+                for propuesta in pendientes:
+                    with st.container(border=True):
+                        st.markdown(f"**{escapar(propuesta['nombre'])}**")
+                        if propuesta.get("descripcion"):
+                            st.write(propuesta["descripcion"])
+                        st.caption(f"Usuario: {propuesta['usuario_id']}")
+                        if enlace_google_maps_valido(propuesta["url"]):
+                            st.link_button("ABRIR GOOGLE MAPS", propuesta["url"])
                         try:
-                            # Verificar identidad y rol en el servidor, no solo en la UI.
-                            token = st.session_state.get("access_token")
-                            if not token:
-                                raise ValueError("Sesión caducada. Vuelve a iniciar sesión.")
-                            usuario_verificado = supabase.auth.get_user(token).user
-                            if str(usuario_verificado.id) != str(usuario_id):
-                                raise PermissionError("Identidad de sesión no válida.")
+                            normalizar_trazado(propuesta.get("trazado_gpx"))
+                            tiene_gpx = True
+                        except ValueError:
+                            tiene_gpx = False
 
-                            clave_admin = st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")
-                            if not clave_admin:
-                                raise ValueError(
-                                    "Falta SUPABASE_SERVICE_ROLE_KEY en los secretos de Streamlit."
-                                )
-                            cliente_admin = create_client(SUPABASE_URL, clave_admin)
-                            permiso = (
-                                cliente_admin.table("familybike_admins")
-                                .select("user_id")
-                                .eq("user_id", usuario_verificado.id)
-                                .limit(1).execute()
-                            ).data or []
-                            if not permiso:
-                                raise PermissionError("No tienes permisos de administrador.")
-
-                            # Conserva las rutas aprobadas, desvinculándolas de la cuenta.
-                            cliente_admin.table("familybike_rutas_propuestas").update({
-                                "usuario_id": None
-                            }).eq("usuario_id", uid).eq(
-                                "estado", "aprobada"
-                            ).execute()
-
-                            # Supabase Auth elimina la cuenta. Las demás relaciones
-                            # se rigen por las FK de la base de datos.
-                            cliente_admin.auth.admin.delete_user(uid)
-                            st.success(f"Cuenta {nombre} eliminada. Rutas aprobadas conservadas.")
-                            st.rerun()
-                        except Exception as error:
-                            st.error(
-                                "No se ha completado la eliminación. "
-                                "Comprueba la configuración y las relaciones de Supabase."
+                        gpx_revision = None
+                        if tiene_gpx:
+                            st.caption("Esta propuesta incluye el trazado GPX.")
+                        else:
+                            gpx_revision = st.file_uploader(
+                                "Adjunta el GPX para aprobar esta ruta",
+                                type=["gpx"],
+                                key=f"fb_gpx_revision_{propuesta['id']}",
                             )
-                            st.code(str(error))
 
-        except Exception as error:
-            st.error("No se ha podido cargar el directorio de usuarios.")
-            st.code(str(error))
+                        col_aprobar, col_rechazar = st.columns(2)
+                        with col_aprobar:
+                            if st.button(
+                                "✅ APROBAR", key=f"aprobar_{propuesta['id']}",
+                                disabled=not tiene_gpx and gpx_revision is None,
+                                use_container_width=True,
+                            ):
+                                try:
+                                    cambios = {"estado": "aprobada"}
+                                    if gpx_revision is not None:
+                                        cambios["trazado_gpx"] = leer_trazado_gpx(gpx_revision.getvalue())
+                                    respuesta = (
+                                        supabase.table("familybike_rutas_propuestas").update(cambios)
+                                        .eq("id", propuesta["id"]).eq("estado", "pendiente").execute()
+                                    )
+                                    if respuesta.data:
+                                        cargar_rutas_publicas.clear()
+                                        cargar_trazados.clear()
+                                        st.rerun()
+                                    else:
+                                        st.warning("La propuesta ya se revisó o no tienes permisos para actualizarla.")
+                                except ValueError as error:
+                                    st.error(str(error))
+                                except Exception as error:
+                                    st.error(f"No se pudo aprobar: {error}")
+                        with col_rechazar:
+                            if st.button("❌ RECHAZAR", key=f"rechazar_{propuesta['id']}",
+                                         use_container_width=True):
+                                try:
+                                    supabase.table("familybike_rutas_propuestas").update(
+                                        {"estado": "rechazada"}
+                                    ).eq("id", propuesta["id"]).eq(
+                                        "estado", "pendiente"
+                                    ).execute()
+                                    st.rerun()
+                                except Exception as error:
+                                    st.error(f"No se pudo rechazar: {error}")
+            except Exception as error:
+                st.error("No se pudieron cargar las propuestas. Ejecuta primero el SQL adjunto.")
+                st.code(str(error))
 
+        # =====================================================
+        # ESTADÍSTICAS DE USUARIOS REGISTRADOS
+        # =====================================================
 
-    # =====================================================
-    # ADMINISTRAR GARAJES
-    # =====================================================
+        elif _ide_sel=="usuarios":
+            st.markdown("### 👥 USUARIOS REGISTRADOS")
+            st.caption("Nombres de acceso. Las rutas aprobadas se conservan al eliminar una cuenta.")
 
-    with tab_garajes:
-        st.markdown("### Eliminar fotografías antiguas de garajes")
-        st.warning("Elimina definitivamente los archivos de garaje/ y sus referencias. No afecta al muro, rutas ni eventos.")
-        confirmar = st.checkbox("Confirmo la eliminación definitiva de todas las fotos de garaje", key="fb_confirmar_purga_garaje")
-        if st.button("Eliminar todas las fotos de garaje", disabled=not confirmar, key="fb_purga_garaje"):
             try:
-                cliente = cliente_admin_comunicados(usuario_id)
-                bucket = cliente.storage.from_(BUCKET_FAMILYBIKE)
-                def listar_garaje(carpeta):
-                    resultado = []
-                    offset = 0
-                    while True:
-                        lote = bucket.list(carpeta, {"limit": 100, "offset": offset, "sortBy": {"column": "name", "order": "asc"}})
-                        for objeto in lote:
-                            nombre = objeto.get("name", "")
-                            if not nombre or nombre in (".", "..") or "/" in nombre:
-                                continue
-                            ruta = carpeta + "/" + nombre
-                            if objeto.get("id") is None and objeto.get("metadata") is None:
-                                resultado.extend(listar_garaje(ruta))
-                            else:
-                                resultado.append(ruta)
-                        if len(lote) < 100:
-                            return resultado
-                        offset += len(lote)
-                archivos = listar_garaje("garaje")
-                for inicio in range(0, len(archivos), 100):
-                    bucket.remove(archivos[inicio:inicio+100])
-                if listar_garaje("garaje"):
-                    raise RuntimeError("Todavía quedan archivos en Storage. Reintenta la limpieza.")
-                cliente.table("profiles").update({"moto_foto_url": None}).not_.is_("moto_foto_url", "null").execute()
-                st.success(f"Limpieza completada: {len(archivos)} archivos eliminados y referencias limpiadas.")
-            except Exception:
-                st.error("No se pudo completar la limpieza. Puede haber archivos ya eliminados. Comprueba los permisos y reintenta.")
-
-
-    # =====================================================
-    # ADMINISTRAR QUEDADAS
-    # =====================================================
-
-    with tab_quedadas:
-
-        st.markdown("### GESTIÓN DE TODAS LAS QUEDADAS")
-
-        st.warning(
-            "La eliminación es definitiva. Se borrarán también "
-            "sus asistentes, horarios, notificaciones y fotografías "
-            "almacenadas en FAMILY BIKE."
-        )
-
-        try:
-
-            respuesta_admin_quedadas = (
-                supabase.table("quedadas")
-                .select(
-                    "id,creador_id,ruta_nombre,es_ruta_catalogo,"
-                    "fecha,hora,punto_encuentro,descripcion,"
-                    "imagen_url,cartel_url,telefono_organizador,"
-                    "estado,created_at"
-                )
-                .order("fecha", desc=True)
-                .execute()
-            )
-
-            todas_quedadas_admin = (
-                respuesta_admin_quedadas.data or []
-            )
-
-            st.metric(
-                "Quedadas registradas",
-                len(todas_quedadas_admin)
-            )
-
-            if not todas_quedadas_admin:
-
-                st.info("No hay quedadas registradas.")
-
-            else:
-
-                # Obtener nombres de los organizadores
-                ids_creadores = list({
-                    q.get("creador_id")
-                    for q in todas_quedadas_admin
-                    if q.get("creador_id")
-                })
-
-                nombres_creadores = {}
-
-                if ids_creadores:
-
-                    respuesta_creadores = (
+                # Se usa el cliente normal para la lista, respetando RLS.
+                perfiles = []
+                offset = 0
+                while True:
+                    pagina = (
                         supabase.table("profiles")
                         .select("id,username")
-                        .in_("id", ids_creadores)
+                        .order("username")
+                        .range(offset, offset + 499)
                         .execute()
-                    )
+                    ).data or []
+                    perfiles.extend(pagina)
+                    if len(pagina) < 500:
+                        break
+                    offset += 500
 
-                    for perfil in respuesta_creadores.data or []:
-                        nombres_creadores[perfil["id"]] = (
-                            perfil.get("username") or "Motero"
+                st.metric("Total de perfiles", len(perfiles))
+                filtro_usuario = st.text_input(
+                    "🔎 Buscar por nombre de usuario",
+                    key="admin_buscar_usuario"
+                ).strip().casefold()
+                visibles = [
+                    p for p in perfiles
+                    if filtro_usuario in (p.get("username") or "").casefold()
+                ]
+                st.caption(f"Mostrando {len(visibles)} usuarios")
+
+                for perfil in visibles:
+                    uid = str(perfil["id"])
+                    nombre = perfil.get("username") or "Sin nombre"
+                    with st.expander(f"👤 {nombre}"):
+                        if uid == str(usuario_id):
+                            st.info("No puedes eliminar tu propia cuenta desde este panel.")
+                            continue
+
+                        confirmar = st.checkbox(
+                            f"Confirmo que quiero eliminar la cuenta de {nombre}",
+                            key=f"confirmar_borrado_usuario_{uid}"
                         )
-
-                opciones_quedadas = {
-                    (
-                        f"{q.get('fecha', 'Sin fecha')} | "
-                        f"{q.get('ruta_nombre', 'Sin nombre')} | "
-                        f"{nombres_creadores.get(q.get('creador_id'), 'Motero')} | "
-                        f"{q.get('estado', 'Sin estado')} | "
-                        f"ID {str(q.get('id'))[:8]}"
-                    ): q
-                    for q in todas_quedadas_admin
-                }
-
-                seleccion_quedada = st.selectbox(
-                    "Selecciona la quedada que quieres consultar",
-                    options=list(opciones_quedadas.keys()),
-                    key="admin_seleccion_quedada"
-                )
-
-                quedada_admin = opciones_quedadas[seleccion_quedada]
-                qid_admin = quedada_admin.get("id")
-
-                st.markdown("---")
-                st.markdown(
-                    f"#### 🏍️ {escapar(quedada_admin.get('ruta_nombre'))}"
-                )
-
-                st.write(
-                    f"**Fecha:** {quedada_admin.get('fecha')}"
-                )
-
-                st.write(
-                    f"**Hora principal:** "
-                    f"{str(quedada_admin.get('hora') or '')[:5]}"
-                )
-
-                st.write(
-                    f"**Organizador:** "
-                    f"{nombres_creadores.get(quedada_admin.get('creador_id'), 'Motero')}"
-                )
-
-                st.write(
-                    f"**Estado:** {quedada_admin.get('estado')}"
-                )
-
-                st.write(
-                    f"**Punto de encuentro:** "
-                    f"{quedada_admin.get('punto_encuentro') or 'No indicado'}"
-                )
-
-                if quedada_admin.get("descripcion"):
-                    st.write(
-                        f"**Descripción:** {quedada_admin.get('descripcion')}"
-                    )
-
-                imagen_admin = (
-                    quedada_admin.get("cartel_url")
-                    or quedada_admin.get("imagen_url")
-                )
-
-                if imagen_admin:
-                    st.image(
-                        imagen_admin,
-                        caption="Imagen o cartel de la quedada",
-                        use_container_width=True
-                    )
-
-                # Mostrar horarios
-                try:
-
-                    respuesta_horarios_admin = (
-                        supabase.table("horarios_quedadas")
-                        .select("id,hora,punto_encuentro")
-                        .eq("quedada_id", qid_admin)
-                        .order("hora")
-                        .execute()
-                    )
-
-                    horarios_admin = (
-                        respuesta_horarios_admin.data or []
-                    )
-
-                    st.markdown("#### HORARIOS")
-
-                    if horarios_admin:
-
-                        for h in horarios_admin:
-                            st.write(
-                                f"🕘 {str(h.get('hora') or '')[:5]} "
-                                f"— {h.get('punto_encuentro') or ''}"
-                            )
-
-                    else:
-                        st.info(
-                            "No hay horarios adicionales registrados."
-                        )
-
-                except Exception as error:
-                    st.warning("No se pudieron consultar los horarios.")
-                    st.code(str(error))
-
-                # Mostrar asistentes
-                try:
-
-                    respuesta_asistentes_admin = (
-                        supabase.table("asistentes")
-                        .select("usuario_id,horario_id")
-                        .eq("quedada_id", qid_admin)
-                        .execute()
-                    )
-
-                    asistentes_admin = (
-                        respuesta_asistentes_admin.data or []
-                    )
-
-                    st.markdown(
-                        f"#### ASISTENTES ({len(asistentes_admin)})"
-                    )
-
-                    if asistentes_admin:
-
-                        ids_asistentes_admin = [
-                            a.get("usuario_id")
-                            for a in asistentes_admin
-                            if a.get("usuario_id")
-                        ]
-
-                        respuesta_perfiles_admin = (
-                            supabase.table("profiles")
-                            .select("id,username")
-                            .in_(
-                                "id",
-                                ids_asistentes_admin
-                            )
-                            .execute()
-                        )
-
-                        nombres_asistentes_admin = {
-                            p["id"]: p.get("username", "Motero")
-                            for p in (
-                                respuesta_perfiles_admin.data or []
-                            )
-                        }
-
-                        for asistente in asistentes_admin:
-                            st.write(
-                                "🏍️ "
-                                + escapar(
-                                    nombres_asistentes_admin.get(
-                                        asistente.get("usuario_id"),
-                                        "Motero"
-                                    )
-                                )
-                            )
-
-                    else:
-                        st.info("Esta quedada no tiene asistentes.")
-
-                except Exception as error:
-                    st.warning("No se pudieron consultar los asistentes.")
-                    st.code(str(error))
-
-                st.divider()
-
-                confirmar_borrado_quedada = st.checkbox(
-                    "Confirmo que quiero eliminar definitivamente "
-                    "esta quedada y todos sus datos relacionados.",
-                    key=f"confirmar_borrar_quedada_{qid_admin}"
-                )
-
-                if st.button(
-                    "🗑️ ELIMINAR QUEDADA COMPLETA",
-                    key=f"admin_borrar_quedada_{qid_admin}",
-                    disabled=not confirmar_borrado_quedada,
-                    use_container_width=True
-                ):
-
-                    try:
-
-                        eliminar_quedada_completa(quedada_admin)
-
-                        st.success(
-                            "La quedada y sus datos relacionados "
-                            "se han eliminado."
-                        )
-
-                        st.rerun()
-
-                    except Exception as error:
-
-                        st.error(
-                            "No se ha podido completar la eliminación. "
-                            "Comprueba las políticas RLS de Supabase."
-                        )
-                        st.code(str(error))
-
-        except Exception as error:
-
-            st.error("No se han podido cargar las quedadas.")
-            st.code(str(error))
-
-
-    # =====================================================
-    # ADMINISTRAR NOTICIAS
-    # =====================================================
-
-    with tab_noticias:
-
-        st.markdown("### PUBLICAR NOTICIA")
-
-        st.write(
-            "Las noticias activas aparecerán en la página principal "
-            "de FAMILY BIKE para todos los usuarios."
-        )
-
-        with st.form("admin_form_nueva_noticia"):
-
-            titulo_noticia_nueva = st.text_input(
-                "Título de la noticia",
-                max_chars=150,
-                placeholder="Ejemplo: Próxima concentración motera"
-            )
-
-            contenido_noticia_nueva = st.text_area(
-                "Contenido de la noticia",
-                height=160,
-                placeholder="Escribe aquí el contenido..."
-            )
-
-            cartel_noticia_nueva = st.file_uploader(
-                "Cartel de la noticia (opcional)",
-                type=["jpg", "jpeg", "png", "webp"],
-                help="JPG, PNG o WebP de hasta 5 MB.",
-            )
-
-            fijar_noticia_nueva = st.checkbox(
-                "Fijar noticia en la parte superior",
-                value=True
-            )
-
-            publicar_noticia = st.form_submit_button(
-                "📢 PUBLICAR NOTICIA",
-                use_container_width=True
-            )
-
-        if publicar_noticia:
-
-            titulo_limpio = titulo_noticia_nueva.strip()
-            contenido_limpio = contenido_noticia_nueva.strip()
-
-            if not titulo_limpio or not contenido_limpio:
-
-                st.error(
-                    "Debes introducir un título y un contenido."
-                )
-
-            else:
-
-                try:
-
-                    cartel_webp = (
-                        preparar_cartel_noticia(cartel_noticia_nueva)
-                        if cartel_noticia_nueva is not None else None
-                    )
-                    supabase.table("familybike_noticias").insert({
-                        "titulo": titulo_limpio,
-                        "contenido": contenido_limpio,
-                        "cartel_webp": cartel_webp,
-                        "activo": True,
-                        "fijado": fijar_noticia_nueva,
-                        "creado_por": usuario_id,
-                        "updated_at": datetime.now(
-                            timezone.utc
-                        ).isoformat()
-                    }).execute()
-
-                    st.success("Noticia publicada correctamente.")
-                    st.rerun()
-
-                except ValueError as error:
-                    st.error(str(error))
-
-                except Exception:
-                    st.error(
-                        "No se ha podido publicar la noticia. Comprueba la conexión "
-                        "y que la tabla de noticias esté actualizada en Supabase."
-                    )
-
-        st.divider()
-        st.markdown("### GESTIONAR NOTICIAS PUBLICADAS")
-
-        try:
-
-            respuesta_todas_noticias = (
-                supabase.table("familybike_noticias")
-                .select(
-                    "id,titulo,contenido,cartel_webp,activo,fijado,"
-                    "creado_por,created_at,updated_at"
-                )
-                .order("created_at", desc=True)
-                .execute()
-            )
-
-            todas_noticias = (
-                respuesta_todas_noticias.data or []
-            )
-
-            if not todas_noticias:
-
-                st.info("Todavía no hay noticias publicadas.")
-
-            else:
-
-                for noticia in todas_noticias:
-
-                    noticia_id = noticia.get("id")
-
-                    estado_noticia = (
-                        "ACTIVA"
-                        if noticia.get("activo")
-                        else "INACTIVA"
-                    )
-
-                    with st.expander(
-                        f"📢 {noticia.get('titulo')} · {estado_noticia}"
-                    ):
-
-                        mostrar_cartel_noticia(noticia)
-
-                        with st.form(
-                            f"form_editar_noticia_{noticia_id}"
-                        ):
-
-                            titulo_editado = st.text_input(
-                                "Título",
-                                value=noticia.get("titulo") or "",
-                                key=f"titulo_edit_{noticia_id}"
-                            )
-
-                            contenido_editado = st.text_area(
-                                "Contenido",
-                                value=noticia.get("contenido") or "",
-                                height=150,
-                                key=f"contenido_edit_{noticia_id}"
-                            )
-
-                            noticia_activa_editada = st.checkbox(
-                                "Noticia visible en la página principal",
-                                value=bool(noticia.get("activo")),
-                                key=f"activa_edit_{noticia_id}"
-                            )
-
-                            noticia_fijada_editada = st.checkbox(
-                                "Fijar en la parte superior",
-                                value=bool(noticia.get("fijado")),
-                                key=f"fijada_edit_{noticia_id}"
-                            )
-
-                            guardar_edicion = st.form_submit_button(
-                                "💾 GUARDAR CAMBIOS",
-                                use_container_width=True
-                            )
-
-                        if guardar_edicion:
-
-                            if (
-                                not titulo_editado.strip()
-                                or not contenido_editado.strip()
-                            ):
-
-                                st.error(
-                                    "El título y el contenido son obligatorios."
-                                )
-
-                            else:
-
-                                try:
-
-                                    supabase.table(
-                                        "familybike_noticias"
-                                    ).update({
-                                        "titulo": titulo_editado.strip(),
-                                        "contenido": contenido_editado.strip(),
-                                        "activo": noticia_activa_editada,
-                                        "fijado": noticia_fijada_editada,
-                                        "updated_at": datetime.now(
-                                            timezone.utc
-                                        ).isoformat()
-                                    }).eq(
-                                        "id",
-                                        noticia_id
-                                    ).execute()
-
-                                    st.success("Noticia actualizada.")
-                                    st.rerun()
-
-                                except Exception as error:
-
-                                    st.error(
-                                        "No se ha podido actualizar la noticia."
-                                    )
-                                    st.code(str(error))
-
-                        st.divider()
-
-                        confirmar_eliminar_noticia = st.checkbox(
-                            "Confirmo que quiero eliminar esta noticia",
-                            key=f"confirmar_noticia_{noticia_id}"
-                        )
-
                         if st.button(
-                            "🗑️ ELIMINAR NOTICIA",
-                            key=f"borrar_noticia_{noticia_id}",
-                            disabled=not confirmar_eliminar_noticia,
+                            "🗑️ ELIMINAR USUARIO",
+                            key=f"borrar_usuario_{uid}",
+                            disabled=not confirmar,
                             use_container_width=True
                         ):
-
                             try:
+                                # Verificar identidad y rol en el servidor, no solo en la UI.
+                                token = st.session_state.get("access_token")
+                                if not token:
+                                    raise ValueError("Sesión caducada. Vuelve a iniciar sesión.")
+                                usuario_verificado = supabase.auth.get_user(token).user
+                                if str(usuario_verificado.id) != str(usuario_id):
+                                    raise PermissionError("Identidad de sesión no válida.")
 
-                                supabase.table(
-                                    "familybike_noticias"
-                                ).delete().eq(
-                                    "id",
-                                    noticia_id
+                                clave_admin = st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")
+                                if not clave_admin:
+                                    raise ValueError(
+                                        "Falta SUPABASE_SERVICE_ROLE_KEY en los secretos de Streamlit."
+                                    )
+                                cliente_admin = create_client(SUPABASE_URL, clave_admin)
+                                permiso = (
+                                    cliente_admin.table("familybike_admins")
+                                    .select("user_id")
+                                    .eq("user_id", usuario_verificado.id)
+                                    .limit(1).execute()
+                                ).data or []
+                                if not permiso:
+                                    raise PermissionError("No tienes permisos de administrador.")
+
+                                # Conserva las rutas aprobadas, desvinculándolas de la cuenta.
+                                cliente_admin.table("familybike_rutas_propuestas").update({
+                                    "usuario_id": None
+                                }).eq("usuario_id", uid).eq(
+                                    "estado", "aprobada"
                                 ).execute()
 
-                                st.success("Noticia eliminada.")
+                                # Supabase Auth elimina la cuenta. Las demás relaciones
+                                # se rigen por las FK de la base de datos.
+                                cliente_admin.auth.admin.delete_user(uid)
+                                st.success(f"Cuenta {nombre} eliminada. Rutas aprobadas conservadas.")
                                 st.rerun()
-
                             except Exception as error:
-
                                 st.error(
-                                    "No se ha podido eliminar la noticia."
+                                    "No se ha completado la eliminación. "
+                                    "Comprueba la configuración y las relaciones de Supabase."
                                 )
                                 st.code(str(error))
 
-        except Exception as error:
+            except Exception as error:
+                st.error("No se ha podido cargar el directorio de usuarios.")
+                st.code(str(error))
 
-            st.error("No se han podido cargar las noticias.")
-            st.code(str(error))
+
+        # =====================================================
+        # ADMINISTRAR GARAJES
+        # =====================================================
+
+        elif _ide_sel=="garajes":
+            st.markdown("### Eliminar fotografías antiguas de garajes")
+            st.warning("Elimina definitivamente los archivos de garaje/ y sus referencias. No afecta al muro, rutas ni eventos.")
+            confirmar = st.checkbox("Confirmo la eliminación definitiva de todas las fotos de garaje", key="fb_confirmar_purga_garaje")
+            if st.button("Eliminar todas las fotos de garaje", disabled=not confirmar, key="fb_purga_garaje"):
+                try:
+                    cliente = cliente_admin_comunicados(usuario_id)
+                    bucket = cliente.storage.from_(BUCKET_FAMILYBIKE)
+                    def listar_garaje(carpeta):
+                        resultado = []
+                        offset = 0
+                        while True:
+                            lote = bucket.list(carpeta, {"limit": 100, "offset": offset, "sortBy": {"column": "name", "order": "asc"}})
+                            for objeto in lote:
+                                nombre = objeto.get("name", "")
+                                if not nombre or nombre in (".", "..") or "/" in nombre:
+                                    continue
+                                ruta = carpeta + "/" + nombre
+                                if objeto.get("id") is None and objeto.get("metadata") is None:
+                                    resultado.extend(listar_garaje(ruta))
+                                else:
+                                    resultado.append(ruta)
+                            if len(lote) < 100:
+                                return resultado
+                            offset += len(lote)
+                    archivos = listar_garaje("garaje")
+                    for inicio in range(0, len(archivos), 100):
+                        bucket.remove(archivos[inicio:inicio+100])
+                    if listar_garaje("garaje"):
+                        raise RuntimeError("Todavía quedan archivos en Storage. Reintenta la limpieza.")
+                    cliente.table("profiles").update({"moto_foto_url": None}).not_.is_("moto_foto_url", "null").execute()
+                    st.success(f"Limpieza completada: {len(archivos)} archivos eliminados y referencias limpiadas.")
+                except Exception:
+                    st.error("No se pudo completar la limpieza. Puede haber archivos ya eliminados. Comprueba los permisos y reintenta.")
 
 
-    # =====================================================
-    # ADMINISTRAR ADMINISTRADORES
-    # =====================================================
+        # =====================================================
+        # ADMINISTRAR QUEDADAS
+        # =====================================================
 
-    with tab_admins:
+        elif _ide_sel=="quedadas":
 
-        st.markdown("### ADMINISTRADORES DE FAMILY BIKE")
+            st.markdown("### GESTIÓN DE TODAS LAS QUEDADAS")
 
-        st.write(
-            "Todos los administradores tienen los mismos permisos. "
-            "Puedes añadir o retirar administradores utilizando "
-            "su nombre de usuario."
-        )
-
-        try:
-
-            respuesta_admins = (
-                supabase.table("familybike_admins")
-                .select("user_id,created_at")
-                .execute()
+            st.warning(
+                "La eliminación es definitiva. Se borrarán también "
+                "sus asistentes, horarios, notificaciones y fotografías "
+                "almacenadas en FAMILY BIKE."
             )
 
-            lista_admins = respuesta_admins.data or []
+            try:
 
-            ids_admins = [
-                admin.get("user_id")
-                for admin in lista_admins
-                if admin.get("user_id")
-            ]
-
-            perfiles_admins = {}
-
-            if ids_admins:
-
-                respuesta_perfiles_admins = (
-                    supabase.table("profiles")
-                    .select("id,username")
-                    .in_("id", ids_admins)
+                respuesta_admin_quedadas = (
+                    supabase.table("quedadas")
+                    .select(
+                        "id,creador_id,ruta_nombre,es_ruta_catalogo,"
+                        "fecha,hora,punto_encuentro,descripcion,"
+                        "imagen_url,cartel_url,telefono_organizador,"
+                        "estado,created_at"
+                    )
+                    .order("fecha", desc=True)
                     .execute()
                 )
 
-                perfiles_admins = {
-                    p["id"]: p
-                    for p in (
-                        respuesta_perfiles_admins.data or []
-                    )
-                }
+                todas_quedadas_admin = (
+                    respuesta_admin_quedadas.data or []
+                )
 
-            st.metric(
-                "Administradores actuales",
-                len(lista_admins)
+                st.metric(
+                    "Quedadas registradas",
+                    len(todas_quedadas_admin)
+                )
+
+                if not todas_quedadas_admin:
+
+                    st.info("No hay quedadas registradas.")
+
+                else:
+
+                    # Obtener nombres de los organizadores
+                    ids_creadores = list({
+                        q.get("creador_id")
+                        for q in todas_quedadas_admin
+                        if q.get("creador_id")
+                    })
+
+                    nombres_creadores = {}
+
+                    if ids_creadores:
+
+                        respuesta_creadores = (
+                            supabase.table("profiles")
+                            .select("id,username")
+                            .in_("id", ids_creadores)
+                            .execute()
+                        )
+
+                        for perfil in respuesta_creadores.data or []:
+                            nombres_creadores[perfil["id"]] = (
+                                perfil.get("username") or "Motero"
+                            )
+
+                    opciones_quedadas = {
+                        (
+                            f"{q.get('fecha', 'Sin fecha')} | "
+                            f"{q.get('ruta_nombre', 'Sin nombre')} | "
+                            f"{nombres_creadores.get(q.get('creador_id'), 'Motero')} | "
+                            f"{q.get('estado', 'Sin estado')} | "
+                            f"ID {str(q.get('id'))[:8]}"
+                        ): q
+                        for q in todas_quedadas_admin
+                    }
+
+                    seleccion_quedada = st.selectbox(
+                        "Selecciona la quedada que quieres consultar",
+                        options=list(opciones_quedadas.keys()),
+                        key="admin_seleccion_quedada"
+                    )
+
+                    quedada_admin = opciones_quedadas[seleccion_quedada]
+                    qid_admin = quedada_admin.get("id")
+
+                    st.markdown("---")
+                    st.markdown(
+                        f"#### 🏍️ {escapar(quedada_admin.get('ruta_nombre'))}"
+                    )
+
+                    st.write(
+                        f"**Fecha:** {quedada_admin.get('fecha')}"
+                    )
+
+                    st.write(
+                        f"**Hora principal:** "
+                        f"{str(quedada_admin.get('hora') or '')[:5]}"
+                    )
+
+                    st.write(
+                        f"**Organizador:** "
+                        f"{nombres_creadores.get(quedada_admin.get('creador_id'), 'Motero')}"
+                    )
+
+                    st.write(
+                        f"**Estado:** {quedada_admin.get('estado')}"
+                    )
+
+                    st.write(
+                        f"**Punto de encuentro:** "
+                        f"{quedada_admin.get('punto_encuentro') or 'No indicado'}"
+                    )
+
+                    if quedada_admin.get("descripcion"):
+                        st.write(
+                            f"**Descripción:** {quedada_admin.get('descripcion')}"
+                        )
+
+                    imagen_admin = (
+                        quedada_admin.get("cartel_url")
+                        or quedada_admin.get("imagen_url")
+                    )
+
+                    if imagen_admin:
+                        st.image(
+                            imagen_admin,
+                            caption="Imagen o cartel de la quedada",
+                            use_container_width=True
+                        )
+
+                    # Mostrar horarios
+                    try:
+
+                        respuesta_horarios_admin = (
+                            supabase.table("horarios_quedadas")
+                            .select("id,hora,punto_encuentro")
+                            .eq("quedada_id", qid_admin)
+                            .order("hora")
+                            .execute()
+                        )
+
+                        horarios_admin = (
+                            respuesta_horarios_admin.data or []
+                        )
+
+                        st.markdown("#### HORARIOS")
+
+                        if horarios_admin:
+
+                            for h in horarios_admin:
+                                st.write(
+                                    f"🕘 {str(h.get('hora') or '')[:5]} "
+                                    f"— {h.get('punto_encuentro') or ''}"
+                                )
+
+                        else:
+                            st.info(
+                                "No hay horarios adicionales registrados."
+                            )
+
+                    except Exception as error:
+                        st.warning("No se pudieron consultar los horarios.")
+                        st.code(str(error))
+
+                    # Mostrar asistentes
+                    try:
+
+                        respuesta_asistentes_admin = (
+                            supabase.table("asistentes")
+                            .select("usuario_id,horario_id")
+                            .eq("quedada_id", qid_admin)
+                            .execute()
+                        )
+
+                        asistentes_admin = (
+                            respuesta_asistentes_admin.data or []
+                        )
+
+                        st.markdown(
+                            f"#### ASISTENTES ({len(asistentes_admin)})"
+                        )
+
+                        if asistentes_admin:
+
+                            ids_asistentes_admin = [
+                                a.get("usuario_id")
+                                for a in asistentes_admin
+                                if a.get("usuario_id")
+                            ]
+
+                            respuesta_perfiles_admin = (
+                                supabase.table("profiles")
+                                .select("id,username")
+                                .in_(
+                                    "id",
+                                    ids_asistentes_admin
+                                )
+                                .execute()
+                            )
+
+                            nombres_asistentes_admin = {
+                                p["id"]: p.get("username", "Motero")
+                                for p in (
+                                    respuesta_perfiles_admin.data or []
+                                )
+                            }
+
+                            for asistente in asistentes_admin:
+                                st.write(
+                                    "🏍️ "
+                                    + escapar(
+                                        nombres_asistentes_admin.get(
+                                            asistente.get("usuario_id"),
+                                            "Motero"
+                                        )
+                                    )
+                                )
+
+                        else:
+                            st.info("Esta quedada no tiene asistentes.")
+
+                    except Exception as error:
+                        st.warning("No se pudieron consultar los asistentes.")
+                        st.code(str(error))
+
+                    st.divider()
+
+                    confirmar_borrado_quedada = st.checkbox(
+                        "Confirmo que quiero eliminar definitivamente "
+                        "esta quedada y todos sus datos relacionados.",
+                        key=f"confirmar_borrar_quedada_{qid_admin}"
+                    )
+
+                    if st.button(
+                        "🗑️ ELIMINAR QUEDADA COMPLETA",
+                        key=f"admin_borrar_quedada_{qid_admin}",
+                        disabled=not confirmar_borrado_quedada,
+                        use_container_width=True
+                    ):
+
+                        try:
+
+                            eliminar_quedada_completa(quedada_admin)
+
+                            st.success(
+                                "La quedada y sus datos relacionados "
+                                "se han eliminado."
+                            )
+
+                            st.rerun()
+
+                        except Exception as error:
+
+                            st.error(
+                                "No se ha podido completar la eliminación. "
+                                "Comprueba las políticas RLS de Supabase."
+                            )
+                            st.code(str(error))
+
+            except Exception as error:
+
+                st.error("No se han podido cargar las quedadas.")
+                st.code(str(error))
+
+
+        # =====================================================
+        # ADMINISTRAR NOTICIAS
+        # =====================================================
+
+        elif _ide_sel=="noticias":
+
+            st.markdown("### PUBLICAR NOTICIA")
+
+            st.write(
+                "Las noticias activas aparecerán en la página principal "
+                "de FAMILY BIKE para todos los usuarios."
             )
 
-            for admin in lista_admins:
+            with st.form("admin_form_nueva_noticia"):
 
-                admin_id = admin.get("user_id")
-                perfil_admin = perfiles_admins.get(admin_id, {})
-
-                nombre_admin = (
-                    perfil_admin.get("username")
-                    or "Usuario sin perfil"
+                titulo_noticia_nueva = st.text_input(
+                    "Título de la noticia",
+                    max_chars=150,
+                    placeholder="Ejemplo: Próxima concentración motera"
                 )
 
-                es_admin_actual = (
-                    str(admin_id) == str(usuario_id)
+                contenido_noticia_nueva = st.text_area(
+                    "Contenido de la noticia",
+                    height=160,
+                    placeholder="Escribe aquí el contenido..."
                 )
 
-                col_nombre, col_id, col_estado = st.columns([2, 2, 1])
-
-                with col_nombre:
-                    st.markdown(
-                        f"**👑 {escapar(nombre_admin)}**"
-                    )
-
-                with col_id:
-                    st.caption(str(admin_id))
-
-                with col_estado:
-                    if es_admin_actual:
-                        st.caption("Tu cuenta")
-
-            st.divider()
-
-            # AÑADIR ADMINISTRADOR
-            st.markdown("#### ➕ AÑADIR ADMINISTRADOR")
-
-            with st.form("form_anadir_admin"):
-
-                username_nuevo_admin = st.text_input(
-                    "Nombre de usuario de la cuenta",
-                    placeholder="Escribe el usuario exacto"
+                cartel_noticia_nueva = st.file_uploader(
+                    "Cartel de la noticia (opcional)",
+                    type=["jpg", "jpeg", "png", "webp"],
+                    help="JPG, PNG o WebP de hasta 5 MB.",
                 )
 
-                anadir_admin = st.form_submit_button(
-                    "AÑADIR ADMINISTRADOR",
+                fijar_noticia_nueva = st.checkbox(
+                    "Fijar noticia en la parte superior",
+                    value=True
+                )
+
+                publicar_noticia = st.form_submit_button(
+                    "📢 PUBLICAR NOTICIA",
                     use_container_width=True
                 )
 
-            if anadir_admin:
+            if publicar_noticia:
 
-                username_busqueda = (
-                    username_nuevo_admin.strip().lower()
-                )
+                titulo_limpio = titulo_noticia_nueva.strip()
+                contenido_limpio = contenido_noticia_nueva.strip()
 
-                if not re.fullmatch(
-                    r"[a-z0-9_]{3,24}",
-                    username_busqueda
-                ):
+                if not titulo_limpio or not contenido_limpio:
 
-                    st.error("Introduce un nombre de usuario válido.")
+                    st.error(
+                        "Debes introducir un título y un contenido."
+                    )
 
                 else:
 
                     try:
 
-                        respuesta_usuario_admin = (
-                            supabase.table("profiles")
-                            .select("id,username")
-                            .eq("username", username_busqueda)
-                            .maybe_single()
-                            .execute()
+                        cartel_webp = (
+                            preparar_cartel_noticia(cartel_noticia_nueva)
+                            if cartel_noticia_nueva is not None else None
                         )
+                        supabase.table("familybike_noticias").insert({
+                            "titulo": titulo_limpio,
+                            "contenido": contenido_limpio,
+                            "cartel_webp": cartel_webp,
+                            "activo": True,
+                            "fijado": fijar_noticia_nueva,
+                            "creado_por": usuario_id,
+                            "updated_at": datetime.now(
+                                timezone.utc
+                            ).isoformat()
+                        }).execute()
 
-                        perfil_nuevo_admin = (
-                            respuesta_usuario_admin.data
-                        )
+                        st.success("Noticia publicada correctamente.")
+                        st.rerun()
 
-                        if not perfil_nuevo_admin:
+                    except ValueError as error:
+                        st.error(str(error))
 
-                            st.error(
-                                "No se ha encontrado ningún usuario "
-                                "con ese nombre."
-                            )
-
-                        else:
-
-                            nuevo_admin_id = perfil_nuevo_admin["id"]
-
-                            if str(nuevo_admin_id) in [
-                                str(i) for i in ids_admins
-                            ]:
-
-                                st.info(
-                                    "Ese usuario ya es administrador."
-                                )
-
-                            else:
-
-                                supabase.table(
-                                    "familybike_admins"
-                                ).insert({
-                                    "user_id": nuevo_admin_id
-                                }).execute()
-
-                                st.success(
-                                    f"{username_busqueda} ya es "
-                                    "administrador de FAMILY BIKE."
-                                )
-
-                                st.rerun()
-
-                    except Exception as error:
-
+                    except Exception:
                         st.error(
-                            "No se ha podido añadir el administrador. "
-                            "Comprueba los permisos RLS."
+                            "No se ha podido publicar la noticia. Comprueba la conexión "
+                            "y que la tabla de noticias esté actualizada en Supabase."
                         )
-                        st.code(str(error))
 
             st.divider()
+            st.markdown("### GESTIONAR NOTICIAS PUBLICADAS")
 
-            # ELIMINAR ADMINISTRADOR
-            st.markdown("#### ➖ RETIRAR ADMINISTRADOR")
+            try:
 
-            if len(lista_admins) <= 1:
-
-                st.warning(
-                    "No puedes eliminar al último administrador."
+                respuesta_todas_noticias = (
+                    supabase.table("familybike_noticias")
+                    .select(
+                        "id,titulo,contenido,cartel_webp,activo,fijado,"
+                        "creado_por,created_at,updated_at"
+                    )
+                    .order("created_at", desc=True)
+                    .execute()
                 )
 
-            else:
+                todas_noticias = (
+                    respuesta_todas_noticias.data or []
+                )
 
-                opciones_eliminar_admin = {}
+                if not todas_noticias:
+
+                    st.info("Todavía no hay noticias publicadas.")
+
+                else:
+
+                    for noticia in todas_noticias:
+
+                        noticia_id = noticia.get("id")
+
+                        estado_noticia = (
+                            "ACTIVA"
+                            if noticia.get("activo")
+                            else "INACTIVA"
+                        )
+
+                        with st.expander(
+                            f"📢 {noticia.get('titulo')} · {estado_noticia}"
+                        ):
+
+                            mostrar_cartel_noticia(noticia)
+
+                            with st.form(
+                                f"form_editar_noticia_{noticia_id}"
+                            ):
+
+                                titulo_editado = st.text_input(
+                                    "Título",
+                                    value=noticia.get("titulo") or "",
+                                    key=f"titulo_edit_{noticia_id}"
+                                )
+
+                                contenido_editado = st.text_area(
+                                    "Contenido",
+                                    value=noticia.get("contenido") or "",
+                                    height=150,
+                                    key=f"contenido_edit_{noticia_id}"
+                                )
+
+                                noticia_activa_editada = st.checkbox(
+                                    "Noticia visible en la página principal",
+                                    value=bool(noticia.get("activo")),
+                                    key=f"activa_edit_{noticia_id}"
+                                )
+
+                                noticia_fijada_editada = st.checkbox(
+                                    "Fijar en la parte superior",
+                                    value=bool(noticia.get("fijado")),
+                                    key=f"fijada_edit_{noticia_id}"
+                                )
+
+                                guardar_edicion = st.form_submit_button(
+                                    "💾 GUARDAR CAMBIOS",
+                                    use_container_width=True
+                                )
+
+                            if guardar_edicion:
+
+                                if (
+                                    not titulo_editado.strip()
+                                    or not contenido_editado.strip()
+                                ):
+
+                                    st.error(
+                                        "El título y el contenido son obligatorios."
+                                    )
+
+                                else:
+
+                                    try:
+
+                                        supabase.table(
+                                            "familybike_noticias"
+                                        ).update({
+                                            "titulo": titulo_editado.strip(),
+                                            "contenido": contenido_editado.strip(),
+                                            "activo": noticia_activa_editada,
+                                            "fijado": noticia_fijada_editada,
+                                            "updated_at": datetime.now(
+                                                timezone.utc
+                                            ).isoformat()
+                                        }).eq(
+                                            "id",
+                                            noticia_id
+                                        ).execute()
+
+                                        st.success("Noticia actualizada.")
+                                        st.rerun()
+
+                                    except Exception as error:
+
+                                        st.error(
+                                            "No se ha podido actualizar la noticia."
+                                        )
+                                        st.code(str(error))
+
+                            st.divider()
+
+                            confirmar_eliminar_noticia = st.checkbox(
+                                "Confirmo que quiero eliminar esta noticia",
+                                key=f"confirmar_noticia_{noticia_id}"
+                            )
+
+                            if st.button(
+                                "🗑️ ELIMINAR NOTICIA",
+                                key=f"borrar_noticia_{noticia_id}",
+                                disabled=not confirmar_eliminar_noticia,
+                                use_container_width=True
+                            ):
+
+                                try:
+
+                                    supabase.table(
+                                        "familybike_noticias"
+                                    ).delete().eq(
+                                        "id",
+                                        noticia_id
+                                    ).execute()
+
+                                    st.success("Noticia eliminada.")
+                                    st.rerun()
+
+                                except Exception as error:
+
+                                    st.error(
+                                        "No se ha podido eliminar la noticia."
+                                    )
+                                    st.code(str(error))
+
+            except Exception as error:
+
+                st.error("No se han podido cargar las noticias.")
+                st.code(str(error))
+
+
+        # =====================================================
+        # ADMINISTRAR ADMINISTRADORES
+        # =====================================================
+
+        elif _ide_sel=="admins":
+
+            st.markdown("### ADMINISTRADORES DE FAMILY BIKE")
+
+            st.write(
+                "Todos los administradores tienen los mismos permisos. "
+                "Puedes añadir o retirar administradores utilizando "
+                "su nombre de usuario."
+            )
+
+            try:
+
+                respuesta_admins = (
+                    supabase.table("familybike_admins")
+                    .select("user_id,created_at")
+                    .execute()
+                )
+
+                lista_admins = respuesta_admins.data or []
+
+                ids_admins = [
+                    admin.get("user_id")
+                    for admin in lista_admins
+                    if admin.get("user_id")
+                ]
+
+                perfiles_admins = {}
+
+                if ids_admins:
+
+                    respuesta_perfiles_admins = (
+                        supabase.table("profiles")
+                        .select("id,username")
+                        .in_("id", ids_admins)
+                        .execute()
+                    )
+
+                    perfiles_admins = {
+                        p["id"]: p
+                        for p in (
+                            respuesta_perfiles_admins.data or []
+                        )
+                    }
+
+                st.metric(
+                    "Administradores actuales",
+                    len(lista_admins)
+                )
 
                 for admin in lista_admins:
 
@@ -32906,69 +32764,204 @@ if st.session_state["seccion_activa"] == "administracion":
                         or "Usuario sin perfil"
                     )
 
-                    etiqueta = (
-                        f"{nombre_admin} "
-                        f"({str(admin_id)[:8]})"
+                    es_admin_actual = (
+                        str(admin_id) == str(usuario_id)
                     )
 
-                    opciones_eliminar_admin[etiqueta] = admin_id
+                    col_nombre, col_id, col_estado = st.columns([2, 2, 1])
 
-                admin_seleccionado_label = st.selectbox(
-                    "Selecciona el administrador que quieres retirar",
-                    options=list(opciones_eliminar_admin.keys()),
-                    key="admin_seleccionar_eliminar"
-                )
-
-                admin_seleccionado_id = (
-                    opciones_eliminar_admin[
-                        admin_seleccionado_label
-                    ]
-                )
-
-                confirmar_eliminar_admin = st.checkbox(
-                    "Confirmo que quiero retirar los permisos "
-                    "de esta cuenta.",
-                    key="confirmar_eliminar_admin"
-                )
-
-                if st.button(
-                    "➖ RETIRAR PERMISOS DE ADMINISTRADOR",
-                    disabled=not confirmar_eliminar_admin,
-                    use_container_width=True
-                ):
-
-                    try:
-
-                        (
-                            supabase.table("familybike_admins")
-                            .delete()
-                            .eq("user_id", admin_seleccionado_id)
-                            .execute()
+                    with col_nombre:
+                        st.markdown(
+                            f"**👑 {escapar(nombre_admin)}**"
                         )
 
-                        st.success(
-                            "Los permisos de administrador se han retirado."
+                    with col_id:
+                        st.caption(str(admin_id))
+
+                    with col_estado:
+                        if es_admin_actual:
+                            st.caption("Tu cuenta")
+
+                st.divider()
+
+                # AÑADIR ADMINISTRADOR
+                st.markdown("#### ➕ AÑADIR ADMINISTRADOR")
+
+                with st.form("form_anadir_admin"):
+
+                    username_nuevo_admin = st.text_input(
+                        "Nombre de usuario de la cuenta",
+                        placeholder="Escribe el usuario exacto"
+                    )
+
+                    anadir_admin = st.form_submit_button(
+                        "AÑADIR ADMINISTRADOR",
+                        use_container_width=True
+                    )
+
+                if anadir_admin:
+
+                    username_busqueda = (
+                        username_nuevo_admin.strip().lower()
+                    )
+
+                    if not re.fullmatch(
+                        r"[a-z0-9_]{3,24}",
+                        username_busqueda
+                    ):
+
+                        st.error("Introduce un nombre de usuario válido.")
+
+                    else:
+
+                        try:
+
+                            respuesta_usuario_admin = (
+                                supabase.table("profiles")
+                                .select("id,username")
+                                .eq("username", username_busqueda)
+                                .maybe_single()
+                                .execute()
+                            )
+
+                            perfil_nuevo_admin = (
+                                respuesta_usuario_admin.data
+                            )
+
+                            if not perfil_nuevo_admin:
+
+                                st.error(
+                                    "No se ha encontrado ningún usuario "
+                                    "con ese nombre."
+                                )
+
+                            else:
+
+                                nuevo_admin_id = perfil_nuevo_admin["id"]
+
+                                if str(nuevo_admin_id) in [
+                                    str(i) for i in ids_admins
+                                ]:
+
+                                    st.info(
+                                        "Ese usuario ya es administrador."
+                                    )
+
+                                else:
+
+                                    supabase.table(
+                                        "familybike_admins"
+                                    ).insert({
+                                        "user_id": nuevo_admin_id
+                                    }).execute()
+
+                                    st.success(
+                                        f"{username_busqueda} ya es "
+                                        "administrador de FAMILY BIKE."
+                                    )
+
+                                    st.rerun()
+
+                        except Exception as error:
+
+                            st.error(
+                                "No se ha podido añadir el administrador. "
+                                "Comprueba los permisos RLS."
+                            )
+                            st.code(str(error))
+
+                st.divider()
+
+                # ELIMINAR ADMINISTRADOR
+                st.markdown("#### ➖ RETIRAR ADMINISTRADOR")
+
+                if len(lista_admins) <= 1:
+
+                    st.warning(
+                        "No puedes eliminar al último administrador."
+                    )
+
+                else:
+
+                    opciones_eliminar_admin = {}
+
+                    for admin in lista_admins:
+
+                        admin_id = admin.get("user_id")
+                        perfil_admin = perfiles_admins.get(admin_id, {})
+
+                        nombre_admin = (
+                            perfil_admin.get("username")
+                            or "Usuario sin perfil"
                         )
 
-                        st.rerun()
-
-                    except Exception as error:
-
-                        st.error(
-                            "No se ha podido retirar el administrador. "
-                            "La base de datos también protege al último."
+                        etiqueta = (
+                            f"{nombre_admin} "
+                            f"({str(admin_id)[:8]})"
                         )
-                        st.code(str(error))
 
-        except Exception as error:
+                        opciones_eliminar_admin[etiqueta] = admin_id
 
-            st.error(
-                "No se ha podido consultar la lista de administradores."
-            )
-            st.code(str(error))
+                    admin_seleccionado_label = st.selectbox(
+                        "Selecciona el administrador que quieres retirar",
+                        options=list(opciones_eliminar_admin.keys()),
+                        key="admin_seleccionar_eliminar"
+                    )
+
+                    admin_seleccionado_id = (
+                        opciones_eliminar_admin[
+                            admin_seleccionado_label
+                        ]
+                    )
+
+                    confirmar_eliminar_admin = st.checkbox(
+                        "Confirmo que quiero retirar los permisos "
+                        "de esta cuenta.",
+                        key="confirmar_eliminar_admin"
+                    )
+
+                    if st.button(
+                        "➖ RETIRAR PERMISOS DE ADMINISTRADOR",
+                        disabled=not confirmar_eliminar_admin,
+                        use_container_width=True
+                    ):
+
+                        try:
+
+                            (
+                                supabase.table("familybike_admins")
+                                .delete()
+                                .eq("user_id", admin_seleccionado_id)
+                                .execute()
+                            )
+
+                            st.success(
+                                "Los permisos de administrador se han retirado."
+                            )
+
+                            st.rerun()
+
+                        except Exception as error:
+
+                            st.error(
+                                "No se ha podido retirar el administrador. "
+                                "La base de datos también protege al último."
+                            )
+                            st.code(str(error))
+
+            except Exception as error:
+
+                st.error(
+                    "No se ha podido consultar la lista de administradores."
+                )
+                st.code(str(error))
 
 
 
+
+
+    _ide_lines="<br>".join(f'<span>›</span> {t} UTC &nbsp; <b>{f}.py</b>' for t,f in _ide_hist)
+    st.markdown(f"""<div class="ide-shell"><b>CONSOLA</b> &nbsp; / &nbsp; Últimos módulos abiertos<br>{_ide_lines}</div><div class="ide-status"><span>Python {_ide_version}</span><span>UTF-8 &nbsp; · &nbsp; {_ide_file}.py</span><span>Family Bike / admin</span></div>""",unsafe_allow_html=True)
 
 # =========================================================
 # PIE DE PÁGINA
