@@ -1953,58 +1953,6 @@ def fb_invitar(persona,inv):
     st.link_button('Compartir por WhatsApp','https://wa.me/?'+urlencode({'text':'¿Qué ruta hacemos este finde? Únete gratis a Family Bike '+enlace}))
     st.link_button('Compartir en Facebook','https://www.facebook.com/sharer/sharer.php?'+urlencode({'u':enlace}))
 
-def fb_proponer_grupo(c,uid,entrada):
-    pid=str(entrada['id'])
-    with st.expander('Proponer ficha en el directorio'):
-        with st.form('grupo26'+pid):
-            st.caption('Solo para representantes del grupo. La ficha y su enlace serán públicos tras la revisión.')
-            p=st.selectbox('Provincia',FB_PROVINCIAS+['Otra'],index=None)
-            texto=st.text_area('Descripción del grupo',max_chars=350).strip()
-            url=st.text_input('Enlace de contacto o invitación',placeholder='https://www.facebook.com/groups/...').strip()
-            ok=st.checkbox('Represento al grupo y autorizo la publicación de estos datos.')
-            if st.form_submit_button('Enviar a revisión'):
-                propia=c.table('familybike_mural_pegatinas').select('id').eq('id',pid).eq('usuario_id',uid).execute().data
-                if not propia:
-                    st.warning('Solo puede proponer la ficha quien publicó la pegatina.');return
-                if not ok or not p or not texto or not fb_seguro(url,True):
-                    st.warning('Completa la ficha con un enlace HTTPS de Facebook, WhatsApp, Instagram o Telegram.')
-                else:
-                    try:
-                        fb_tab(c,'grupos').insert(dict(autor=uid,pegatina=pid,nombre=entrada['nombre_grupo'],provincia=p,descripcion=texto,enlace=url)).execute()
-                        st.success('Ficha enviada a revisión.')
-                    except Exception:st.warning('No se pudo enviar. Comprueba si ya existe una ficha para esta pegatina.')
-
-def fb_directorio(c,uid=None):
-    st.subheader('Grupos moteros')
-    gs=fb_get(c,'grupos',aprobado=True)
-    if uid:
-        if st.button('Ir al muro para añadir mi grupo'):
-            st.session_state.seccion_activa='grupos';st.rerun()
-        st.caption('Publica tu pegatina desde tu cuenta y abre «Proponer ficha en el directorio». Si la subiste como invitado, consulta al administrador.')
-    if not gs:st.info('Aún no hay fichas publicadas. Puedes ver los grupos en el muro de pegatinas.');return
-    ps=st.selectbox('Buscar grupos por provincia',['Todas']+sorted({g['provincia'] for g in gs}))
-    seguidos={v['grupo'] for v in fb_get(c,'seguir',uid=uid)} if uid else set()
-    solo=uid and st.checkbox('Solo grupos que sigo')
-    gs=[g for g in gs if (ps=='Todas' or g['provincia']==ps) and (not solo or g['id'] in seguidos)]
-    if not gs:st.caption('No hay grupos que coincidan.');return
-    pag=st.selectbox('Página de grupos',range(1,(len(gs)+5)//6+1)) if len(gs)>6 else 1
-    for g in gs[(pag-1)*6:pag*6]:
-        gid=g['id']
-        peg=c.table('familybike_mural_pegatinas').select('nombre_grupo,imagen_webp').eq('id',g['pegatina']).limit(1).execute().data
-        if not peg:continue
-        with st.container(border=True):
-            a,b=st.columns([1,3])
-            with a:mostrar_pegatina_mural(peg[0],mostrar_nombre=False,cuadrada=True)
-            with b:
-                total=fb_count(fb_tab(c,'seguir').select('uid',count='exact',head=True).eq('grupo',gid))
-                st.text(g['nombre']);st.caption(f"{g['provincia']} · {total} seguidores")
-                st.text(g['descripcion'])
-                if fb_seguro(g['enlace'],True):st.link_button('Solicitar unirme ↗',g['enlace'])
-                if uid and st.button('Dejar de seguir' if gid in seguidos else 'Seguir grupo',key='seguir'+gid):
-                    if gid in seguidos:fb_tab(c,'seguir').delete().eq('uid',uid).eq('grupo',gid).execute()
-                    else:fb_tab(c,'seguir').upsert(dict(uid=uid,grupo=gid),on_conflict='uid,grupo').execute()
-                    st.rerun()
-
 def fb_ventajas(c):
     st.header('Ventajas para miembros')
     ofertas=fb_tab(c,'ofertas').select('*').eq('activa',True).gte('fin',fb_hoy().isoformat()).order('fin').execute().data
@@ -2052,16 +2000,6 @@ def fb_panel26(uid):
                 else:
                     fb_tab(c,'fichas').upsert(dict(clave=k,provincia=p,tipo=tipo,via=via,nivel=nivel,km=km or None,minutos=m or None,foto=foto)).execute()
                     fb_fichas.clear();fb_distancias.clear();st.success('Ficha guardada.')
-    st.subheader('Directorio · revisar grupos')
-    for g in fb_get(c,'grupos'):
-        gid=g['id']
-        with st.container(border=True):
-            st.text(g['nombre']+' · '+g['provincia']);st.text(g['descripcion']);st.text(g['enlace'])
-            if fb_seguro(g['enlace'],True):st.link_button('Revisar enlace',g['enlace'])
-            if st.button('Ocultar' if g['aprobado'] else 'Aprobar ficha',key='aprobar26'+gid):
-                fb_tab(c,'grupos').update({'aprobado':not g['aprobado']}).eq('id',gid).execute();st.rerun()
-            if st.checkbox('Confirmar retirada de la ficha y sus seguidores',key='conf26'+gid) and st.button('Retirar ficha',key='del26'+gid):
-                fb_tab(c,'grupos').delete().eq('id',gid).execute();st.rerun()
     st.subheader('Ventajas confirmadas')
     with st.form('oferta26'):
         emp=st.text_input('Colaborador',max_chars=90).strip()
@@ -2120,7 +2058,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     .fbx h2{font-size:clamp(30px,4vw,47px)!important;margin:10px 0 8px!important}
     .fbx .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}
     .fbx .card{padding:clamp(18px,2.4vw,30px);border:1px solid #383e45;border-radius:20px;background:#15191d;scroll-margin-top:85px}
-    .fbx .card:target{border-color:var(--oro)}
+    .fbx .grid .card:last-child:nth-child(odd){grid-column:1/-1}.fbx .card:target{border-color:var(--oro)}
     .fbx .icon{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.13em;font-weight:800;text-transform:uppercase;margin-bottom:16px}
     .fbx h3{font-size:25px!important;margin-bottom:12px!important}
     .fbx .card ol{padding:0;margin:20px 0 0;list-style:none;counter-reset:paso}
@@ -2136,7 +2074,6 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
         paths={
         'mapa':'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
         'listas':'M12 21L3 12C-3 4 7 0 12 6C17 0 27 4 21 12Z',
-        'grupos':'M3 21v-2a6 6 0 0 1 12 0v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M16 4q6 4 0 7 M17 14q5 1 5 7',
         'logros':'M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7 M18 5h4q0 7-5 7 M12 15v6 M7 21h10',
         'down':'M12 3v12 M6 10l6 6 6-6 M3 16v5h18v-5',
         'muro':'M3 3h18v11l-7 7H3z M14 21v-7h7 M7 8h9 M7 12h4',
@@ -2150,10 +2087,10 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     secciones=[
     ('mapa','Mapa y rutas','Elige la próxima salida','Busca por provincia, kilómetros o tipo de carretera.',['Abre Ver rutas y aplica los filtros que te interesen.','Toca Usar ruta y entra con Google.','Abre Google Maps o descarga el GPX si está disponible.'],catalogo,'Ver rutas'),
     ('listas','Mis rutas','Guarda las que te gustan','Organiza las rutas que quieres hacer y las que ya conoces.',['Abre Guardar ruta en la ficha del recorrido.','Marca Favorita o elige Pendiente o Realizada.','Guarda los cambios y consulta Mis rutas y logros.'],cuenta,'Entrar con Google'),
-    ('grupos','Grupos','Encuentra con quién rodar','Conoce grupos moteros de tu provincia.',['Abre Grupos moteros y elige una provincia.','Pulsa Seguir grupo para guardarlo en tu lista.','Usa Solicitar unirme para contactar con el grupo.'],'#fb-directorio','Ver directorio'),
+    ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'#muro-de-pegatinas','Ir al muro'),
     ('quedadas','Quedadas','¿Quién sale este finde?','Consulta las convocatorias de la comunidad en Facebook.',['Abre Noticias quedadas desde el menú.','Busca una salida y revisa la hora y el punto de encuentro.','Contacta con quien organiza la ruta para confirmar.'],'https://www.facebook.com/groups/1646146103973952/','Abrir Facebook'),
     ('logros','Logros','Tus kilómetros y tus insignias','Cada recorrido marcado como realizado cuenta una vez.',['Abre Mis rutas y logros para ver tus kilómetros estimados.','Consulta el progreso de cada insignia.','Elige un alias si quieres aparecer en la clasificación.'],cuenta,'Entrar para ver mis logros'),
-    ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'#muro-de-pegatinas','Ir al muro')]
+    ]
     tiles=''.join(f'<div class="tile">{icon(k)}{t}</div>' for k,t,*_ in secciones[:4])
     pills=''.join(f'<a href="#guia-{k}" target="_self">{icon(k)}{t}</a>' for k,t,*_ in secciones)
     if titulo=='Tu próxima aventura empieza aquí':
@@ -2193,7 +2130,7 @@ def fb_puerta(url):
         except Exception as e:fb_log(e)
     if st.session_state.get('fb26_join'):
         with st.container(border=True):
-            st.write('Guarda rutas, sigue a tus grupos y descarga los GPX disponibles.')
+            st.write('Guarda rutas, comparte tu pegatina y descarga los GPX disponibles.')
             st.link_button('Continuar con Google →',url,type='primary',use_container_width=True)
     st.caption('Registro gratuito · Avisos opcionales · Clasificación voluntaria')
 
@@ -29870,7 +29807,7 @@ def mostrar_legal_familybike():
 **Aviso legal y condiciones de uso.** Family Bike (www.familybike.es) es una comunidad gratuita sin ánimo de lucro para compartir rutas y eventos moteros. Los usuarios deben respetar los derechos de terceros, no publicar datos personales o imágenes ajenas sin autorización y respetar las normas de circulación. Las rutas y eventos son informativos; cada participante debe comprobar su seguridad y vigencia. Los enlaces externos se rigen por las condiciones de sus titulares. Los contenidos ilícitos podrán retirarse.
 
 **Política de privacidad.** Tratamos el identificador de cuenta, correo electrónico obtenido mediante Google, nombre público, preferencias y contenidos que aportes (rutas, fotografías, comentarios y valoraciones) para gestionar el acceso y la participación, sobre la base de la prestación del servicio solicitado (art. 6.1.b RGPD). La seguridad y prevención de abusos se basan en el interés legítimo, sujeto a ponderación. Los contenidos que publiques en zonas públicas podrán ser vistos por terceros. No publiques información de terceros sin autorización. Las comunicaciones voluntarias de novedades requieren consentimiento independiente, revocable en cualquier momento.
-**Actividad de la comunidad.** Guardamos tus listas y grupos seguidos para tu cuenta. Los kilómetros son estimaciones. Tu alias y el total de rutas solo se mostrarán en el ranking si eliges participar. Al usar una invitación en el registro relacionamos el alta con quien te invitó para conceder insignias. Contabilizamos visitas y clics mediante un identificador de sesión aleatorio. Las coordenadas de búsqueda se usan para filtrar y no se guardan en tu perfil. Los avisos voluntarios pueden incluir la ruta semanal.
+**Actividad de la comunidad.** Guardamos tus listas de rutas para tu cuenta. Los kilómetros son estimaciones. Tu alias y el total de rutas solo se mostrarán en el ranking si eliges participar. Al usar una invitación en el registro relacionamos el alta con quien te invitó para conceder insignias. Contabilizamos visitas y clics mediante un identificador de sesión aleatorio. Las coordenadas de búsqueda se usan para filtrar y no se guardan en tu perfil. Los avisos voluntarios pueden incluir la ruta semanal.
 
 
 **Proveedores.** Google interviene en la autenticación; Supabase en la gestión de cuentas, datos y archivos; Streamlit en la prestación de la web y Resend en el envío de correos. Los enlaces externos, como mapas, Facebook e Intermoto, pueden implicar tratamientos propios de sus titulares. La información sobre ubicaciones de tratamiento, garantías de transferencias internacionales y destinatarios adicionales debe completarse tras verificar la configuración y contratos de los proveedores.
@@ -29949,14 +29886,6 @@ if not autenticado:
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
         if guia26:guia26()
-        st.markdown('<div id="fb-directorio" style="scroll-margin-top:80px"></div>', unsafe_allow_html=True)
-        with st.expander("Directorio de grupos moteros", expanded=True):
-            try:
-                cp26=fb_srv()
-                if cp26:fb_directorio(cp26)
-                else:st.caption("Directorio en preparación.")
-            except Exception as e:
-                fb_log(e);st.caption("Directorio en preparación.")
         mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
@@ -29995,6 +29924,8 @@ if not usuario_id:
     )
     st.stop()
 
+if st.session_state.get("seccion_activa") == "directorio":
+    st.session_state["seccion_activa"] = "grupos"
 if st.session_state.get("seccion_activa") in (None, "garaje", "comunidad", "tienda", "canales"):
     st.session_state["seccion_activa"] = "menu"
 
@@ -30226,7 +30157,7 @@ if seccion != seccion_anterior:
     st.session_state["fb_seccion_anterior"] = seccion
 
 cliente26,marcas26=None,{}
-if seccion in ('rutas','mis_rutas','directorio','ventajas','grupos'):
+if seccion in ('rutas','mis_rutas','ventajas'):
     cliente26,marcas26=fb_preparar(usuario_id)
     if cliente26 is None:
         st.info('Las funciones de comunidad requieren la actualización de Supabase y la clave de servidor.')
@@ -30260,7 +30191,6 @@ if st.session_state["seccion_activa"] == "menu":
         accesos = [
             ("🗺️ EXPLORAR RUTAS", "rutas", "home_rutas", None),
             ("♥ MIS RUTAS Y LOGROS", "mis_rutas", "home_listas26", None),
-            ("🤝 GRUPOS MOTEROS", "directorio", "home_dir26", None),
             ("🛡️ MURO DE PEGATINAS", "grupos", "home_muro26", None),
             ("🎁 VENTAJAS", "ventajas", "home_vent26", None),
             ("📅 NOTICIAS QUEDADAS", None, "home_quedadas", "https://www.facebook.com/groups/1646146103973952/"),
@@ -30317,7 +30247,6 @@ if st.session_state["seccion_activa"] == "menu":
 if cliente26 is not None:
     try:
         if seccion=='mis_rutas':fb_personal(cliente26,str(usuario_id),rutas,marcas26)
-        elif seccion=='directorio':fb_directorio(cliente26,str(usuario_id))
         elif seccion=='ventajas':fb_ventajas(cliente26)
     except Exception as e:
         fb_log(e);st.warning("No se pudo cargar esta sección. Revisa la instalación de comunidad.")
@@ -31510,8 +31439,6 @@ if st.session_state["seccion_activa"] == "grupos":
                                 st.rerun()
 
                     compartir_pegatina_mural(entrada)
-                    if cliente26:
-                        fb_proponer_grupo(cliente26,str(usuario_id),entrada)
 
         if pagina_mural or len(entradas_mural) > por_pagina:
             anterior, siguiente = st.columns(2)
@@ -31658,7 +31585,7 @@ if st.session_state["seccion_activa"] == "administracion":
         st.error("No tienes permisos para acceder a esta sección.")
         st.session_state["seccion_activa"] = "menu"
         st.stop()
-    with st.expander("Comunidad · Estadísticas, rutas, grupos y ventajas"):
+    with st.expander("Comunidad · Estadísticas, rutas y ventajas"):
         if st.checkbox("Abrir herramientas de comunidad", key="fb26tools"):
             try:fb_panel26(usuario_id)
             except Exception as e:
