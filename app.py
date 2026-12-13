@@ -30102,7 +30102,84 @@ with col_salir:
 # CATÁLOGO Y ESTADÍSTICAS
 # =========================================================
 
-def cargar_catalogo_rutas():
+def fb_eliminar_publicada(uid, ruta):
+    tablas = {"catalogo": "rutas", "propuesta": "familybike_rutas_propuestas"}
+    origen = ruta["_origen"]
+    tabla = tablas[origen]
+    if ruta.get("id") is None or not str(ruta["id"]).strip():
+        raise ValueError("Ruta sin identificador.")
+    cliente = cliente_admin_comunicados(uid)
+    consulta = cliente.table(tabla).delete().eq("id", ruta["id"])
+    if origen == "propuesta":
+        consulta = consulta.eq("estado", "aprobada")
+    for campo in ("nombre", "url"):
+        valor = ruta[campo]
+        consulta = consulta.is_(campo, "null") if valor is None else consulta.eq(campo, valor)
+    filas = consulta.execute().data or []
+    return len(filas) == 1 and str(filas[0].get("id")) == str(ruta["id"])
+
+
+def fb_panel_eliminar_publicadas(uid):
+    import hashlib
+    aviso = st.session_state.pop("fb_borrada_ok", None)
+    if aviso:
+        st.success(aviso)
+    if not st.checkbox("Gestionar rutas publicadas", key="fb_borrar_abrir"):
+        return
+    try:
+        lista = cargar_catalogo_rutas(estricto=True)
+    except Exception:
+        st.error("No se pudo cargar el catálogo completo. Vuelve a intentarlo.")
+        return
+    if not lista:
+        st.info("No hay rutas publicadas.")
+        return
+    indice = {fb_clave_ruta(r):r for r in lista}
+    def etiqueta(k):
+        tipo = "Propuesta aprobada" if indice[k]["_origen"] == "propuesta" else "Catálogo"
+        return f"{indice[k].get('nombre') or 'Sin nombre'} · {tipo} · ID {indice[k]['id']}"
+    clave = st.selectbox("Buscar una ruta publicada", list(indice), index=None,
+                         placeholder="Escribe el nombre o el ID", format_func=etiqueta,
+                         key="fb_borrar_ruta_sel")
+    if clave not in indice:
+        return
+    ruta = indice[clave]
+    st.text(etiqueta(clave))
+    if ruta.get("url"):
+        st.text(ruta["url"])
+    sello = hashlib.sha256(repr((uid,clave,ruta.get("nombre"),ruta.get("url"))).encode()).hexdigest()
+    st.warning("Se eliminará definitivamente esta ruta de la base de datos. No se puede deshacer desde el panel.")
+    confirmar = st.checkbox("Confirmo que quiero eliminar esta ruta", key="fb_confirma_"+sello)
+    if not st.button("Eliminar ruta publicada", key="fb_elimina_"+sello, disabled=not confirmar,
+                     use_container_width=True) or not confirmar:
+        return
+    try:
+        borrada = fb_eliminar_publicada(uid, ruta)
+    except PermissionError:
+        st.error("Tu sesión no tiene permiso para eliminar rutas. Vuelve a iniciar sesión.")
+        return
+    except ValueError:
+        st.error("Comprueba el identificador y la configuración de SUPABASE_SERVICE_ROLE_KEY en Secrets.")
+        return
+    except Exception as exc:
+        if str(getattr(exc,"code","")) == "23503":
+            st.error("Hay registros vinculados que impiden eliminar esta ruta. Revisa las relaciones en Supabase.")
+        else:
+            st.error("No se pudo confirmar la eliminación. Actualiza el listado antes de volver a intentarlo.")
+        return
+    if not borrada:
+        st.warning("La ruta ha cambiado o ya no está publicada. Actualiza el listado.")
+        return
+    cargar_rutas_publicas.clear()
+    cargar_trazados.clear()
+    fb_fichas.clear()
+    st.session_state.pop("fb_cache_datos", None)
+    st.session_state.pop("fb_ruta_elegida", None)
+    st.session_state["fb_borrada_ok"] = "Ruta eliminada · " + etiqueta(clave)
+    st.rerun()
+
+
+def cargar_catalogo_rutas(estricto=False):
     respuesta_rutas = (
         supabase.table("rutas")
         .select("id,nombre,url,imagen_url")
@@ -30127,6 +30204,8 @@ def cargar_catalogo_rutas():
             ]
         )
     except Exception:
+        if estricto:
+            raise
         # Mantener operativas las rutas originales si la tabla no existe aún.
         pass
     return rutas
@@ -31754,6 +31833,9 @@ if st.session_state["seccion_activa"] == "administracion":
         panel_admin_comunicados(usuario_id)
 
     with tab_rutas:
+        st.markdown("### RUTAS PUBLICADAS")
+        fb_panel_eliminar_publicadas(usuario_id)
+        st.divider()
         with st.expander("⭐ MODERAR COMENTARIOS DE RUTAS"):
             try:
                 comentarios_admin = (supabase.table("familybike_comentarios")
