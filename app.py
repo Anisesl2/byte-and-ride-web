@@ -2079,7 +2079,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
         'muro':'M3 3h18v11l-7 7H3z M14 21v-7h7 M7 8h9 M7 12h4',
         'quedadas':'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h3'}
         return f'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[k]}"/></svg>'
-    bar=f'<div class="bar"><a href="?{sufijo.removeprefix("&amp;")}" target="_self"><img src="{LOGO_URL}" alt="Family Bike · Inicio"></a><a href="{cuenta}" target="_self">Iniciar sesión ↗</a></div>'
+    bar=f'<div class="bar"><a href="?{sufijo.removeprefix("&amp;")}" target="_self"><img src="{LOGO_URL}" alt="Family Bike · Inicio"></a><a href="{cuenta}" target="_blank" rel="noopener noreferrer">Iniciar sesión ↗</a></div>'
     render(css)
     if compacta:
         render(f'<div class="fbx">{bar}<div class="compact"><a class="minor" target="_self" href="?{sufijo.removeprefix("&amp;")}">← Guía de la app</a><a class="cta" href="{apk}" target="_blank" rel="noopener" download>{icon("down")} Descargar Android</a></div></div>')
@@ -2112,7 +2112,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
         partes=[]
         for k,t,h,desc,pasos,href,accion in secciones:
             lis=''.join('<li>'+paso+'</li>' for paso in pasos)
-            target='_blank' if k=='quedadas' else '_self'
+            target='_blank' if k=='quedadas' or href==cuenta else '_self'
             partes.append(f'<section class="card" id="guia-{k}"><div class="icon">{t}{icon(k)}</div><h3>{h}</h3><p>{desc}</p><ol>{lis}</ol><a class="minor" href="{href}" target="{target}" rel="noopener">{accion} →</a></section>')
         render('<div class="fbx"><div class="intro"><div class="tag">Guía de uso</div><h2>De la pantalla a la carretera</h2></div><div class="grid">'+''.join(partes)+'</div></div>')
     return cards
