@@ -30102,6 +30102,138 @@ with col_salir:
 # CATÁLOGO Y ESTADÍSTICAS
 # =========================================================
 
+# Explorador de administración. Solo se consultan columnas expresamente permitidas.
+def fb_ex_tablas():
+    # Etiqueta, columnas visibles, columnas de texto, orden estable.
+    return {
+        "profiles": ("Usuarios", "username,id,avisos_email", "username", "username,id"),
+        "rutas": ("Rutas originales", "nombre,id,url,imagen_url", "nombre,url", "nombre,id"),
+        "familybike_rutas_propuestas": ("Rutas propuestas", "nombre,estado,id,usuario_id,created_at,url,descripcion", "nombre,estado,descripcion", "created_at,id"),
+        "familybike_comentarios": ("Comentarios", "contenido,ruta_clave,created_at,usuario_id,id", "contenido,ruta_clave", "created_at,id"),
+        "familybike_valoraciones": ("Valoraciones", "ruta_clave,puntuacion,usuario_id", "ruta_clave", "ruta_clave,usuario_id"),
+        "quedadas": ("Quedadas", "fecha,hora,ruta_nombre,punto_encuentro,id,creador_id,descripcion", "ruta_nombre,punto_encuentro,descripcion", "fecha,id"),
+        "horarios_quedadas": ("Horarios", "hora,punto_encuentro,quedada_id,id", "punto_encuentro", "hora,id"),
+        "asistentes": ("Asistentes", "quedada_id,usuario_id,horario_id", "", "quedada_id,usuario_id,horario_id"),
+        "notificaciones_quedadas": ("Avisos de quedadas", "quedada_id,estado", "estado", "quedada_id,estado"),
+        "familybike_noticias": ("Noticias", "titulo,activo,fijado,created_at,id,contenido", "titulo,contenido", "created_at,id"),
+        "familybike_mural_pegatinas": ("Muro de pegatinas", "nombre_grupo,id", "nombre_grupo", "nombre_grupo,id"),
+        "familybike_mural_me_gusta": ("Me gusta del muro", "pegatina_id,usuario_id", "", "pegatina_id,usuario_id"),
+        "familybike_negocios": ("Negocios", "nombre,localidad,actividad,web,descripcion", "nombre,localidad,actividad", "nombre,localidad,web"),
+        "familybike_consentimientos_email": ("Consentimientos", "usuario_id,aceptado,version", "", "usuario_id"),
+        "familybike_admins": ("Administradores", "user_id,created_at", "", "created_at,user_id"),
+        "familybike_portada": ("Portada", "id,contenido", "", "id"),
+        "fb26_personas": ("Perfiles de comunidad", "alias,creada,uid", "alias", "creada,uid"),
+        "fb26_altas": ("Altas e invitaciones", "fecha,uid,padrino", "", "fecha,uid"),
+        "fb26_eventos": ("Actividad", "evento,fecha,visita", "evento", "fecha,visita,evento"),
+        "fb26_rutas": ("Favoritas y realizadas", "clave,estado,favorita,uid", "clave,estado", "clave,uid"),
+        "fb26_fichas": ("Fichas de rutas", "clave,provincia,tipo,nivel,via,km,minutos", "clave,provincia,tipo,nivel,via", "clave"),
+        "fb26_semana": ("Ruta de la semana", "lunes,nombre,clave,automatica", "nombre,clave", "lunes"),
+        "fb26_ofertas": ("Ventajas", "empresa,ventaja,activa,fin,enlace,id", "empresa,ventaja", "fin,id"),
+    }
+
+
+def fb_ex_consulta(uid,tabla,campo,valor,orden,desc,pagina,tamano):
+    _,campos,texto,base=fb_ex_tablas()[tabla]
+    permitidos=campos.split(",")
+    if campo not in permitidos or orden not in permitidos or tamano not in (10,25,50,100) or pagina<1:
+        raise ValueError("Consulta no válida")
+    cliente=cliente_admin_comunicados(uid)
+    q=cliente.table(tabla).select(campos,count="exact")
+    if valor:
+        if campo in texto.split(","):
+            patron=valor.replace(chr(92),chr(92)*2).replace("%",chr(92)+"%").replace("_",chr(92)+"_").replace("*","%")
+            q=q.ilike(campo,"%"+patron+"%")
+        else:
+            q=q.eq(campo,valor)
+    for col in dict.fromkeys([orden]+base.split(",")):
+        q=q.order(col,desc=desc)
+    inicio=(pagina-1)*tamano
+    respuesta=q.range(inicio,inicio+tamano-1).execute()
+    filas=[{k:f.get(k) for k in permitidos} for f in (respuesta.data or [])]
+    return filas,respuesta.count
+
+
+def fb_ex_csv(filas):
+    import csv,io
+    salida=io.StringIO(newline="")
+    writer=csv.writer(salida,delimiter=";",quoting=csv.QUOTE_ALL)
+    writer.writerow(list(filas[0]))
+    def celda(v):
+        if isinstance(v,str) and v.lstrip().startswith(("=","+","-","@")):
+            return "'"+v
+        return v
+    for fila in filas:
+        writer.writerow([celda(v) for v in fila.values()])
+    return salida.getvalue().encode("utf-8-sig")
+
+
+def fb_ex_panel(uid):
+    st.markdown("### EXPLORADOR DE SUPABASE")
+    tablas=fb_ex_tablas()
+    st.caption(f"{len(tablas)} tablas de Family Bike · Solo lectura · Sin contraseñas, tokens ni correos de perfil.")
+    tabla=st.selectbox("Tabla",list(tablas),index=None,key="fb_ex_tabla",
+        format_func=lambda t:tablas[t][0]+" · "+t,placeholder="Busca una tabla por nombre")
+    if not tabla:
+        st.info("Selecciona una tabla para consultar sus registros. Para modificar datos, utiliza las pestañas de gestión.")
+        return
+    titulo,campos,texto,base=tablas[tabla]
+    columnas=campos.split(",")
+    pre="fb_ex_"+tabla+"_"
+    c1,c2=st.columns([1,2])
+    campo=c1.selectbox("Filtrar por",columnas,key=pre+"campo")
+    valor=c2.text_input("Contiene" if campo in texto.split(",") else "Valor exacto",
+        placeholder="Deja vacío para mostrar todo",key=pre+"valor_"+campo,max_chars=160).strip()
+    a,b,c=st.columns(3)
+    orden=a.selectbox("Ordenar por",columnas,index=columnas.index(base.split(",")[0]),key=pre+"orden")
+    desc=b.selectbox("Orden",["Ascendente","Descendente"],key=pre+"dir")=="Descendente"
+    tamano=c.selectbox("Filas por página",[10,25,50,100],index=1,key=pre+"n")
+    pk="fb_ex_pagina"
+    firma=(str(uid),tabla,campo,valor,orden,desc,tamano)
+    if st.session_state.get("fb_ex_firma")!=firma:
+        st.session_state["fb_ex_firma"]=firma
+        st.session_state[pk]=1
+    pagina=st.session_state.get(pk,1)
+    st.button("Actualizar datos",key="fb_ex_actualizar",use_container_width=True)
+    try:
+        filas,total=fb_ex_consulta(uid,tabla,campo,valor,orden,desc,pagina,tamano)
+    except PermissionError:
+        st.error("Acceso denegado. Vuelve a iniciar sesión con una cuenta administradora.")
+        return
+    except ValueError:
+        st.error("Comprueba la configuración de SUPABASE_SERVICE_ROLE_KEY en Secrets.")
+        return
+    except Exception as exc:
+        codigo=str(getattr(exc,"code",""))
+        if codigo in ("22P02","22007","22008","22003"):
+            st.warning("El filtro no coincide con el tipo de la columna. Comprueba el ID, la fecha o el valor indicado.")
+        elif codigo in ("42P01","PGRST205","42703","PGRST204"):
+            st.warning("Esta tabla o alguna de sus columnas no está disponible en tu versión de Supabase.")
+        else:
+            st.error("No se pudo consultar la tabla. Comprueba la conexión y los permisos.")
+        return
+    if not filas and pagina>1:
+        st.session_state[pk]=1
+        st.rerun()
+    if not filas:
+        st.info("Sin coincidencias para este filtro." if valor else "Esta tabla está vacía.")
+        return
+    inicio=(pagina-1)*tamano
+    paginas=max(1,(total+tamano-1)//tamano) if total is not None else None
+    st.caption(f"{titulo} · Filas {inicio+1}–{inicio+len(filas)} de {total if total is not None else '—'}")
+    st.dataframe(filas,hide_index=True,use_container_width=True)
+    prev,centro,sig=st.columns(3)
+    if prev.button("← Anterior",disabled=pagina==1,key="fb_ex_prev",use_container_width=True):
+        st.session_state[pk]=pagina-1
+        st.rerun()
+    centro.write(f"Página {pagina} de {paginas or '—'}")
+    if sig.button("Siguiente →",disabled=pagina>=paginas if paginas else len(filas)<tamano,
+                  key="fb_ex_next",use_container_width=True):
+        st.session_state[pk]=pagina+1
+        st.rerun()
+    st.download_button("Descargar página en CSV",fb_ex_csv(filas),
+        file_name=f"{tabla}_pagina_{pagina}.csv",mime="text/csv",key="fb_ex_csv",use_container_width=True)
+
+
 def fb_eliminar_publicada(uid, ruta):
     tablas = {"catalogo": "rutas", "propuesta": "familybike_rutas_propuestas"}
     origen = ruta["_origen"]
@@ -31765,7 +31897,7 @@ if st.session_state["seccion_activa"] == "administracion":
 
     (
         tab_rutas, tab_usuarios, tab_garajes,
-        tab_quedadas, tab_noticias, tab_admins, tab_correo, tab_mural_admin,
+        tab_quedadas, tab_noticias, tab_admins, tab_correo, tab_mural_admin, tab_supabase,
     ) = st.tabs([
         "Rutas",
         "Usuarios",
@@ -31775,7 +31907,11 @@ if st.session_state["seccion_activa"] == "administracion":
         "Administradores",
         "Enviar correo",
         "Muro de pegatinas",
+        "Supabase",
     ])
+
+    with tab_supabase:
+        fb_ex_panel(usuario_id)
 
     with tab_mural_admin:
         st.markdown("### MODERACIÓN DEL MURO DE PEGATINAS")
