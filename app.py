@@ -2078,6 +2078,110 @@ def fb_panel26(uid):
         if st.button('Desactivar' if o['activa'] else 'Activar',key='of26'+o['id']):
             fb_tab(c,'ofertas').update(dict(activa=not o['activa'])).eq('id',o['id']).execute();st.rerun()
 
+def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
+    apk=html.escape(FAMILYBIKE_APK_URL,quote=True)
+    cuenta=html.escape(login,quote=True)
+    catalogo='?catalogo=1'+sufijo
+    css="""<style>
+    [data-testid="stMainBlockContainer"]:has(.fb-login-marker):has(.fbx) {max-width:1180px!important;padding-top:1.6rem!important}
+    @layer fbGuia {
+    .fbx{--oro:#ffd400;--gris:#bfc5cb;font-family:system-ui,sans-serif;line-height:1.45;color:white}
+    .fbx *{box-sizing:border-box;color:inherit!important;-webkit-text-fill-color:currentColor!important}
+    .fbx a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important;min-height:44px;font-weight:720}
+    .fbx a:focus-visible,.fbx summary:focus-visible{outline:3px solid white;outline-offset:3px}
+    .fbx a:hover{filter:brightness(1.13);text-decoration:underline!important}
+    .fbx .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 20px}
+    .fbx .bar img{width:148px;max-height:65px;object-fit:contain}
+    .fbx .bar a:last-child{padding:0 18px;border:1px solid #596069;border-radius:30px;font-size:14px}
+    .fbx .cover{border:1px solid #373d43;border-radius:25px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 87% 35%,#343123,#12161b 54%,#0e1114);display:grid;grid-template-columns:1.24fr 1fr;align-items:center;padding:clamp(23px,4vw,55px);gap:30px}
+    .fbx .tag{font-size:12px!important;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--oro)!important}
+    .fbx h1,.fbx h2,.fbx h3{font-family:system-ui,sans-serif!important;font-weight:850!important;letter-spacing:-.043em;line-height:1.05!important;margin:0!important;padding:0!important;color:#fff!important}
+    .fbx h1{font-size:clamp(40px,5.6vw,72px)!important;margin:18px 0!important;overflow-wrap:anywhere}
+    .fbx h1 em{color:var(--oro)!important;font-style:normal}
+    .fbx p,.fbx li{font-size:17px!important;color:var(--gris)!important;line-height:1.55!important;margin:0 0 12px!important}
+    .fbx .actions{display:flex;gap:10px;flex-wrap:wrap;margin:23px 0 8px}
+    .fbx .cta,.fbx .web{min-height:56px;padding:10px 19px;font-size:16px;border:1px solid #687077;border-radius:13px;gap:10px;background:#1a1f24;color:white!important}
+    .fbx .cta{background:var(--oro)!important;color:#090909!important;border-color:var(--oro)}
+    .fbx .minor{font-size:14px;color:var(--oro)!important;gap:8px}
+    .fbx .phone{width:min(100%,257px);margin:auto;position:relative;padding:9px;border:2px solid #777;border-radius:37px;background:#070809;box-shadow:0 18px 44px #0009;transform:rotate(4deg);pointer-events:none}
+    .fbx .screen{border-radius:27px;background:#14181c;overflow:hidden}
+    .fbx .photo{width:100%;height:187px;object-fit:cover;display:block}
+    .fbx .notch{position:absolute;background:black;width:75px;height:17px;top:17px;left:50%;transform:translateX(-50%);border-radius:25px}
+    .fbx .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px}
+    .fbx .tile{display:grid;justify-items:center;align-content:center;gap:7px;background:#22282e;border:1px solid #363e44;border-radius:12px;min-height:78px;font-size:12px;font-weight:700}
+    .fbx svg{width:25px;height:25px;flex-shrink:0}
+    .fbx .tile svg,.fbx .icon{color:var(--oro)!important}
+    .fbx .mini{padding:14px 14px 4px;font-weight:900;font-size:17px;letter-spacing:-.04em}
+    .fbx .pills{display:flex;gap:8px;flex-wrap:wrap;margin:20px auto 28px;justify-content:center}
+    .fbx .pills a{border:1px solid #394047;background:#15191d;border-radius:30px;padding:7px 15px;font-size:14px;gap:8px}
+    .fbx .pills svg{width:19px;height:19px;color:var(--oro)!important}
+    .fbx .pills a:hover{border-color:var(--oro)}
+    .fbx .intro{padding:20px 0}
+    .fbx h2{font-size:clamp(30px,4vw,47px)!important;margin:10px 0 8px!important}
+    .fbx .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:22px}
+    .fbx .card{padding:clamp(18px,2.4vw,30px);border:1px solid #383e45;border-radius:20px;background:#15191d;scroll-margin-top:85px}
+    .fbx .card:target{border-color:var(--oro)}
+    .fbx .icon{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.13em;font-weight:800;text-transform:uppercase;margin-bottom:16px}
+    .fbx h3{font-size:25px!important;margin-bottom:12px!important}
+    .fbx .card ol{padding:0;margin:20px 0 0;list-style:none;counter-reset:paso}
+    .fbx .card li{counter-increment:paso;display:flex;gap:12px;font-size:15px!important;align-items:flex-start}
+    .fbx .card li:before{content:counter(paso);font-size:13px;background:#ffd400;color:#090909!important;-webkit-text-fill-color:#090909!important;width:24px;flex:0 0 24px;text-align:center;line-height:24px;font-weight:850;border-radius:50%}
+    .fbx .compact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    @media(max-width:760px){.fbx .cover,.fbx .grid{grid-template-columns:1fr}.fbx .phone{transform:none;width:230px}.fbx .photo{height:120px}.fbx .tile{min-height:63px}.fbx .bar img{width:120px}.fbx .pills{justify-content:flex-start;gap:6px}.fbx .pills a{font-size:13px;padding:7px 11px}.fbx .actions a{width:100%}.fbx h1{font-size:clamp(34px,9vw,54px)!important}.fbx .cover{gap:16px}.fbx p{font-size:16px!important}}
+    }
+    </style>"""
+    def render(markup):
+        st.markdown(''.join(l.strip() for l in markup.splitlines()),unsafe_allow_html=True)
+    def icon(k):
+        paths={
+        'mapa':'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
+        'listas':'M12 21L3 12C-3 4 7 0 12 6C17 0 27 4 21 12Z',
+        'grupos':'M3 21v-2a6 6 0 0 1 12 0v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M16 4q6 4 0 7 M17 14q5 1 5 7',
+        'logros':'M6 3h12v6a6 6 0 0 1-12 0z M6 5H2q0 7 5 7 M18 5h4q0 7-5 7 M12 15v6 M7 21h10',
+        'down':'M12 3v12 M6 10l6 6 6-6 M3 16v5h18v-5',
+        'muro':'M3 3h18v11l-7 7H3z M14 21v-7h7 M7 8h9 M7 12h4',
+        'quedadas':'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h3'}
+        return f'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[k]}"/></svg>'
+    bar=f'<div class="bar"><a href="?{sufijo.removeprefix("&amp;")}" target="_self"><img src="{LOGO_URL}" alt="Family Bike · Inicio"></a><a href="{cuenta}" target="_self">Iniciar sesión ↗</a></div>'
+    render(css)
+    if compacta:
+        render(f'<div class="fbx">{bar}<div class="compact"><a class="minor" target="_self" href="?{sufijo.removeprefix("&amp;")}">← Guía de la app</a><a class="cta" href="{apk}" target="_blank" rel="noopener" download>{icon("down")} Descargar Android</a></div></div>')
+        return
+    secciones=[
+    ('mapa','Mapa y rutas','Elige la próxima salida','Busca por provincia, kilómetros o tipo de carretera.',['Abre Ver rutas y aplica los filtros que te interesen.','Toca Usar ruta y entra con Google.','Abre Google Maps o descarga el GPX si está disponible.'],catalogo,'Ver rutas'),
+    ('listas','Mis rutas','Guarda las que te gustan','Organiza las rutas que quieres hacer y las que ya conoces.',['Abre Guardar ruta en la ficha del recorrido.','Marca Favorita o elige Pendiente o Realizada.','Guarda los cambios y consulta Mis rutas y logros.'],cuenta,'Entrar con Google'),
+    ('grupos','Grupos','Encuentra con quién rodar','Conoce grupos moteros de tu provincia.',['Abre Grupos moteros y elige una provincia.','Pulsa Seguir grupo para guardarlo en tu lista.','Usa Solicitar unirme para contactar con el grupo.'],'#fb-directorio','Ver directorio'),
+    ('quedadas','Quedadas','¿Quién sale este finde?','Consulta las convocatorias de la comunidad en Facebook.',['Abre Noticias quedadas desde el menú.','Busca una salida y revisa la hora y el punto de encuentro.','Contacta con quien organiza la ruta para confirmar.'],'https://www.facebook.com/groups/1646146103973952/','Abrir Facebook'),
+    ('logros','Logros','Tus kilómetros y tus insignias','Cada recorrido marcado como realizado cuenta una vez.',['Abre Mis rutas y logros para ver tus kilómetros estimados.','Consulta el progreso de cada insignia.','Elige un alias si quieres aparecer en la clasificación.'],cuenta,'Entrar para ver mis logros'),
+    ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'#muro-de-pegatinas','Ir al muro')]
+    tiles=''.join(f'<div class="tile">{icon(k)}{t}</div>' for k,t,*_ in secciones[:4])
+    pills=''.join(f'<a href="#guia-{k}" target="_self">{icon(k)}{t}</a>' for k,t,*_ in secciones)
+    if titulo=='Tu próxima aventura empieza aquí':
+        titulo='Cómo funciona <em>Family Bike</em>'
+    if descripcion.startswith('Descubre nuevas carreteras, guarda tus rutas'):
+        descripcion='Descubre rutas en moto, guarda tus favoritas y encuentra gente para salir a rodar. Gratis en la web y en Android.'
+    render(f"""<div class="fbx">{bar}
+    <div class="cover"><div><div class="tag">{fb_cifra()}</div>
+    <h1>{titulo}</h1><p>{descripcion}</p>
+    <div class="actions"><a class="cta" href="{apk}" download>{icon('down')} Descargar para Android</a>
+    <a class="web" href="{catalogo}" target="_self">Ver rutas →</a></div>
+    <a class="minor" href="{proponer}" target="_blank" rel="noopener noreferrer">Compartir mi ruta ↗</a></div>
+    <div class="phone" aria-hidden="true"><div class="notch"></div><div class="screen">
+    <img class="photo" src="{foto}" alt=""><div class="mini">FAMILY BIKE</div><div class="tiles">{tiles}</div>
+    </div></div></div><nav class="pills" aria-label="Guía de Family Bike">{pills}</nav></div>""")
+
+
+    def cards():
+        partes=[]
+        for k,t,h,desc,pasos,href,accion in secciones:
+            lis=''.join('<li>'+paso+'</li>' for paso in pasos)
+            target='_blank' if k=='quedadas' else '_self'
+            partes.append(f'<section class="card" id="guia-{k}"><div class="icon">{t}{icon(k)}</div><h3>{h}</h3><p>{desc}</p><ol>{lis}</ol><a class="minor" href="{href}" target="{target}" rel="noopener">{accion} →</a></section>')
+        render('<div class="fbx"><div class="intro"><div class="tag">Guía de uso</div><h2>De la pantalla a la carretera</h2></div><div class="grid">'+''.join(partes)+'</div></div>')
+    return cards
+
+
+
 def fb_puerta(url):
     if st.session_state.get('fb26_ref'):
         st.caption('Te han invitado a Family Bike. Tu primera alta contará para quien te invitó.')
@@ -29836,35 +29940,17 @@ if not autenticado:
         )
 
     titulo_portada = textos["titulo"].replace("\n", "<br>")
-    st.markdown(
-        '<header class="fb-rutas-portada">'
-        f'<img class="fb-paisaje" src="{enlaces["foto"]}" alt="" fetchpriority="high">'
-        f'{video_portada}'
-        '<div class="fb-portada-nav">'
-        f'<img src="{LOGO_URL}" alt="Family Bike">'
-        f'<a class="fb-portada-cuenta" href="{html.escape(url_acceso_google, quote=True)}">Iniciar sesión</a>'
-        '</div>'
-        '<div class="fb-portada-presentacion"><div class="fb-portada-texto">'
-        f'<p class="fb-portada-etiqueta">{fb_cifra()}</p>'
-        f'<h1>{titulo_portada}</h1>'
-        f'<p>{textos["descripcion"]}</p>'
-        '<div class="fb-portada-acciones">'
-        f'<a class="fb-portada-explorar" href="?catalogo=1{sufijo26}" target="_self">🏍️ VER RUTAS →</a>'
-        '</div>'
-        f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
-        'rel="noopener noreferrer">Compartir mi ruta</a></div>'
-        '</div></header>',
-        unsafe_allow_html=True,
-    )
+    guia26=fb_guia26(titulo_portada,textos["descripcion"],enlaces["foto"],url_acceso_google,url_proponer_ruta,sufijo26,bool(clave_compartida or st.query_params.get("catalogo")=="1"))
 
     if not clave_compartida and st.query_params.get("catalogo")!="1":
         fb_puerta(url_acceso_google)
     st.markdown(' <small>Al acceder con Google, Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. <a href="#fb-informacion-legal">Privacidad y derechos</a>.</small>', unsafe_allow_html=True)
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
-        st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
         fb_destacada(True)
-        with st.expander("Directorio de grupos moteros"):
+        if guia26:guia26()
+        st.markdown('<div id="fb-directorio" style="scroll-margin-top:80px"></div>', unsafe_allow_html=True)
+        with st.expander("Directorio de grupos moteros", expanded=True):
             try:
                 cp26=fb_srv()
                 if cp26:fb_directorio(cp26)
