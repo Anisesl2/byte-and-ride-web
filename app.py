@@ -1509,7 +1509,7 @@ def mostrar_noticias_inicio():
 
     if noticias:
         st.markdown(
-            '<h2 class="section-title">📢 NOTICIAS FAMILY BIKE</h2>',
+            '<h2 class="section-title">Actualidad de Family Bike</h2>',
             unsafe_allow_html=True,
         )
 
@@ -29999,6 +29999,132 @@ if perfil_garaje:
 
 
 # =========================================================
+# ZONA DE MIEMBROS
+def fb_mi_ir(destino):
+    st.session_state["seccion_activa"]=destino
+    if destino=="menu":
+        st.session_state.pop("pegatina_compartida",None)
+        st.session_state.pop("fb_ruta_elegida",None)
+    st.rerun()
+
+
+def fb_mi_cabecera(nombre,seccion):
+    import html as _html
+    css="""<style>
+@layer fb_contraste {
+.stApp:has(.mi26-brand):not(:has(#familybike-fondo-muro)){--fb-bg:#0c0e11;--fb-surface:#14171c;--fb-card:#191d23;--fb-line:#343a43;--fb-muted:#b8c0ca;--fb-accent:#ffd400}
+.stApp:has(.mi26-brand) [data-testid="stMainBlockContainer"]{max-width:1180px!important;padding-top:1.6rem!important;padding-bottom:2rem!important}
+.stApp:has(.mi26-brand) :is(.section-title,h2,h3,.route-name,.news-title){font-family:system-ui,sans-serif!important;letter-spacing:-.032em!important;line-height:1.15!important;text-shadow:none!important;text-align:left!important;font-weight:800!important}
+.stApp:has(.mi26-brand) :is([data-testid="stForm"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stVerticalBlock"][style*="border: 1px"]){border-radius:18px!important;border-color:#343b44!important;background:#15191f!important}
+.stApp:has(.mi26-brand) :is([data-baseweb="select"]>div,[data-baseweb="input"],textarea){border-radius:12px!important;border-color:#414751!important;background:#191e25!important}
+.stApp:has(.mi26-brand) :is(.stButton button,.stLinkButton a,.stDownloadButton button,.stFormSubmitButton button){border-radius:13px!important;font-family:system-ui,sans-serif!important;min-height:48px!important;letter-spacing:0!important;box-shadow:none!important;transform:none!important}
+.stApp:has(.mi26-brand) :is(button,a):focus-visible{outline:3px solid white!important;outline-offset:3px}
+.stApp:has(.mi26-brand) :is(.st-key-mi26nav,.st-key-mi26hero,.st-key-mi26grid,.st-key-mi26links,.st-key-mi26admin) :is(button,a):not([role="tab"]){
+ background:#222831!important;border:1px solid #444d5a!important;color:white!important;-webkit-text-fill-color:white!important;width:100%!important;text-decoration:none!important;min-height:52px!important;height:auto!important;padding:10px 12px!important;transition:background .16s,border-color .16s!important}
+.stApp:has(.mi26-brand) :is(.st-key-mi26nav,.st-key-mi26hero,.st-key-mi26grid,.st-key-mi26links,.st-key-mi26admin) :is(button,a) p{font-size:15px!important;font-weight:720!important;line-height:1.22!important;text-transform:none!important}
+.stApp:has(.mi26-brand) :is(.st-key-mi26nav,.st-key-mi26hero,.st-key-mi26grid,.st-key-mi26links,.st-key-mi26admin) :is(button,a):hover{background:#323b47!important;border-color:#ffd400!important}
+.stApp:has(.mi26-brand) .st-key-mi26hero .st-key-home_rutas button[kind]{background:#ffd400!important;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important;border-color:#ffd400!important}
+.stApp:has(.mi26-brand) .st-key-mi26hero .st-key-home_rutas button[kind]:hover{background:#ffe04c!important}
+.stApp:has(.mi26-brand) .st-key-mi26nav .stButton button{min-height:44px!important;border-radius:28px!important;background:transparent!important}
+.mi26-brand{display:flex;align-items:center;gap:14px;min-height:48px}
+.mi26-brand img{width:125px;height:53px;object-fit:contain}
+.mi26-brand strong{padding-left:15px;border-left:1px solid #444d55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px system-ui}
+.stApp .st-key-mi26hero{isolation:isolate;overflow:hidden;border:1px solid #41454b!important;border-radius:25px!important;background:linear-gradient(90deg,rgba(8,10,14,.98) 0%,rgba(9,11,15,.89) 33%,rgba(10,12,16,.14) 86%),linear-gradient(0deg,#080b10a1,transparent 55%),url("__FOTO__") center 52% / cover no-repeat!important;padding:clamp(24px,4vw,55px)!important;gap:18px!important}
+.mi26-label,.mi26-kicker{display:flex;align-items:center;gap:9px;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font:800 12px system-ui;letter-spacing:.13em;text-transform:uppercase}
+.mi26-label:before{content:"";width:27px;height:3px;background:#ffd400}
+.mi26-head{font:850 clamp(42px,5vw,68px)/1.01 system-ui!important;letter-spacing:-.052em!important;margin:17px 0 15px!important;color:white!important;-webkit-text-fill-color:white!important}
+.mi26-head em{font:inherit!important;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important}
+.mi26-intro,.mi26-copy{color:#c1c9d3!important;-webkit-text-fill-color:#c1c9d3!important;font:500 16px/1.5 system-ui!important;max-width:405px}
+.stApp .st-key-mi26hero [data-testid="stHorizontalBlock"]{max-width:438px!important;gap:10px!important}
+.mi26-section{font:820 clamp(24px,3vw,34px)/1.18 system-ui!important;letter-spacing:-.04em;margin:10px 0 0}
+.stApp [class*="st-key-mi26box"]{background:linear-gradient(125deg,#1d222a,#14181e)!important;border:1px solid #333a44!important;border-radius:20px!important;padding:clamp(16px,2.1vw,25px)!important;gap:16px!important;height:100%}
+.stApp [class*="st-key-mi26box"]:hover{border-color:#62615a!important}
+.mi26-card{display:flex;gap:16px;align-items:center;min-height:75px}
+.mi26-symbol{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:#ffd40016;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important}
+.mi26-title{font:800 22px/1.18 system-ui;letter-spacing:-.035em;margin-bottom:5px}
+.mi26-copy{font-size:15px!important}
+.stApp:has(.mi26-brand) .st-key-mi26grid [class*="st-key-mi26box"] :is(button,a){min-height:45px!important;background:#242a33!important}
+.stApp:has(.mi26-brand) .st-key-mi26grid [class*="st-key-mi26box"] :is(button,a):hover{background:#333c47!important}
+.stApp:has(.mi26-brand) .st-key-mi26links [data-testid="stLinkButton"] a{background:#171c22!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.stApp:has(.mi26-brand) .st-key-mi26admin .stButton button{background:transparent!important;border:1px dashed #46505e!important}
+.stApp:has(.mi26-brand) .footer{border-top:1px solid #303741!important;background:transparent!important;color:#99a6b5!important;-webkit-text-fill-color:#99a6b5!important;font-size:12px!important}
+@media(max-width:760px){
+.stApp:has(.mi26-brand) [data-testid="stMainBlockContainer"]{padding:1rem .9rem 2rem!important}
+.stApp .st-key-mi26nav [data-testid="stHorizontalBlock"],.stApp .st-key-mi26hero [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:7px!important;align-items:center!important}
+.stApp .st-key-mi26nav [data-testid="stColumn"],.stApp .st-key-mi26hero [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important}
+.mi26-brand strong{display:none}.mi26-brand img{width:min(95px,25vw);height:44px}
+.stApp:has(.mi26-brand) :is(.st-key-mi26nav,.st-key-mi26hero) .stButton button{padding:9px 5px!important}
+.stApp:has(.mi26-brand) :is(.st-key-mi26nav,.st-key-mi26hero) .stButton button p{font-size:13px!important}
+.stApp .st-key-mi26hero{padding:24px 16px!important;background-position:60% center!important;box-shadow:inset 0 0 0 1000px #080c124d!important}
+.mi26-head{font-size:clamp(36px,9vw,50px)!important}.mi26-intro{font-size:15px!important}
+.mi26-card{gap:12px;min-height:64px}.mi26-title{font-size:20px}.mi26-copy{font-size:14px!important}
+.mi26-symbol{width:42px;height:42px;border-radius:12px}
+.stApp .st-key-mi26grid [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}
+.stApp .st-key-mi26grid [data-testid="stColumn"]{flex:1 1 100%!important;width:100%!important}
+}
+}
+</style>"""
+    st.markdown(css.replace("__FOTO__",FOTO_PORTADA_URL if seccion=="menu" else ""),unsafe_allow_html=True)
+    with st.container(key="mi26nav"):
+        marca,perfil,salir=st.columns([5,1.55,1.65],gap="small",vertical_alignment="center")
+        with marca:
+            st.markdown(f'<div class="mi26-brand"><img src="{LOGO_URL}" alt="Family Bike"><strong>{_html.escape(str(nombre))}</strong></div>',unsafe_allow_html=True)
+        with perfil:
+            if seccion=="menu":
+                if st.button("Mi perfil",key="home_perfil",use_container_width=True):
+                    fb_mi_ir("perfil")
+            elif st.button("Inicio",key="volver_menu",use_container_width=True):
+                fb_mi_ir("menu")
+        with salir:
+            if st.button("Cerrar sesión",key="mi26salir",use_container_width=True):
+                cerrar_sesion()
+                st.rerun()
+
+
+def fb_mi_inicio(nombre,admin):
+    import html as _html
+    alias=str(nombre or "").strip().split("@")[0][:28]
+    saludo="Hola, "+_html.escape(alias) if alias else "Family Bike"
+    with st.container(key="mi26hero"):
+        st.markdown(f'<div class="mi26-label">{saludo}</div><div class="mi26-head" role="heading" aria-level="1">¿Dónde vamos<br><em>hoy?</em></div><div class="mi26-intro">Descubre una ruta para tu próxima salida o comparte tu recorrido favorito.</div>',unsafe_allow_html=True)
+        iz,de=st.columns(2,gap="small")
+        if iz.button("Explorar rutas →",key="home_rutas",type="primary",use_container_width=True):
+            fb_mi_ir("rutas")
+        if de.button("Subir mi ruta",key="home_subir",use_container_width=True):
+            st.session_state["abrir_propuesta_ruta"]=True
+            fb_mi_ir("rutas")
+    st.markdown('<div class="mi26-section" role="heading" aria-level="2">Tu espacio motero</div>',unsafe_allow_html=True)
+    tarjetas=[
+        ("Mis rutas y logros","Tus favoritas, recorridos completados e insignias.","Ver mis rutas →","mis_rutas","home_listas26","M6 4h12v17l-6-4-6 4z M9 9h6"),
+        ("Muro de pegatinas","Descubre los grupos moteros y añade tu pegatina.","Abrir el muro →","grupos","home_muro26","M4 3h16v10l-7 8H4z M13 21v-8h7 M8 8h8"),
+        ("Quedadas moteras","Consulta las próximas salidas en nuestro grupo de Facebook.","Ver quedadas ↗","https://www.facebook.com/groups/1646146103973952/","home_quedadas","M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"),
+        ("Ventajas","Consulta las ofertas de los negocios colaboradores.","Ver ventajas →","ventajas","home_vent26","M3 3h10l9 9-10 10-9-9z M8 8h.1 M9 15l6-6")
+    ]
+    with st.container(key="mi26grid"):
+        for i in (0,2):
+            for col,(titulo,detalle,accion,destino,clave,icono) in zip(st.columns(2,gap="small"),tarjetas[i:i+2]):
+                with col,st.container(key="mi26box_"+clave):
+                    st.markdown(f'<div class="mi26-card"><div class="mi26-symbol"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffd400" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{icono}"/></svg></div><div><div class="mi26-title">{titulo}</div><div class="mi26-copy">{detalle}</div></div></div>',unsafe_allow_html=True)
+                    if destino.startswith("https://"):
+                        st.link_button(accion,destino,use_container_width=True)
+                    elif st.button(accion,key=clave,use_container_width=True):
+                        fb_mi_ir(destino)
+    with st.container(key="mi26links"):
+        st.markdown('<div class="mi26-section" role="heading" aria-level="2">Noticias y aplicaciones</div>',unsafe_allow_html=True)
+        a,b,c=st.columns(3,gap="small")
+        a.link_button("Noticias de MotoGP ↗","https://motomundo.net/category/motogp/",use_container_width=True)
+        b.link_button("Intermoto ↗","https://intermoto.app/invite?cod=WGtVbxcDoB",use_container_width=True)
+        c.link_button("Family Bike · Android ↓",FAMILYBIKE_APK_URL,use_container_width=True)
+    if admin:
+        with st.container(key="mi26admin"):
+            if st.button("Administración de Family Bike →",key="home_admin",use_container_width=True):
+                fb_mi_ir("administracion")
+
+
+if st.session_state["seccion_activa"]!="administracion":
+    fb_mi_cabecera(username_actual,st.session_state["seccion_activa"])
+
+
 # EDICIÓN DE PERFIL
 # =========================================================
 
@@ -30066,37 +30192,6 @@ if st.session_state.get("seccion_activa") == "perfil":
         st.success("Nombre de usuario actualizado correctamente. Tu cuenta sigue vinculada al mismo acceso.")
 
 
-
-
-# =========================================================
-# CABECERA
-# =========================================================
-
-if st.session_state.get("seccion_activa") != "administracion":
-    col_usuario, col_salir = st.columns([4, 1])
-
-    with col_usuario:
-
-        st.markdown(
-            f"""
-            <div class="garaje-card">
-                <div class="garaje-titulo">🏍️ FAMILY BIKE</div>
-                <div class="garaje-subtitulo">
-                    Usuario: <strong>{escapar(username_actual)}</strong>
-                </div>
-                <div class="garaje-subtitulo">
-                    Bienvenido a FAMILY BIKE
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    with col_salir:
-
-        if st.button("CERRAR SESIÓN", use_container_width=True):
-            cerrar_sesion()
-            st.rerun()
 
 
 # =========================================================
@@ -30398,58 +30493,8 @@ a[href*="/Descargas/FAMILYBIKE.apk"]:hover, a[href*="FAMILYBIKE.apk?download="]:
 
 if st.session_state["seccion_activa"] == "menu":
 
-    with st.container(key="fb_menu_miembros"):
-        st.markdown("## Menú de Family Bike")
-        accesos = [
-            ("🗺️ EXPLORAR RUTAS", "rutas", "home_rutas", None),
-            ("♥ MIS RUTAS Y LOGROS", "mis_rutas", "home_listas26", None),
-            ("🛡️ MURO DE PEGATINAS", "grupos", "home_muro26", None),
-            ("🎁 VENTAJAS", "ventajas", "home_vent26", None),
-            ("📅 NOTICIAS QUEDADAS", None, "home_quedadas", "https://www.facebook.com/groups/1646146103973952/"),
-            ("📍 SUBIR MI RUTA", "rutas", "home_subir", None),
-            ("👤 EDITAR MI PERFIL", "perfil", "home_perfil", None),
-            ("🏁 NOTICIAS MOTOGP", None, "home_motogp", "https://motomundo.net/category/motogp/"),
-            ("📲 DESCARGAR APP INTERMOTO", None, "home_intermoto", "https://intermoto.app/invite?cod=WGtVbxcDoB"),
-            ("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", None, "home_apk", FAMILYBIKE_APK_URL),
-        ]
-        if es_admin:
-            accesos.append(("⚙️ ADMINISTRACIÓN FAMILY BIKE", "administracion", "home_admin", None))
-        for inicio in range(0, len(accesos), 2):
-            columnas = st.columns(2, gap="small")
-            for columna, (titulo, destino, clave, enlace) in zip(columnas, accesos[inicio:inicio+2]):
-                with columna:
-                    if enlace:
-                        st.link_button(titulo, enlace, use_container_width=True)
-                    elif st.button(titulo, key=clave, use_container_width=True):
-                        if clave == "home_subir":
-                            st.session_state["abrir_propuesta_ruta"] = True
-                        st.session_state["seccion_activa"] = destino
-                        st.rerun()
+    fb_mi_inicio(username_actual,es_admin)
 
-
-
-
-
-
-# =========================================================
-# NAVEGACIÓN: BOTÓN VOLVER AL MENÚ
-# =========================================================
-
-elif st.session_state["seccion_activa"] != "administracion":
-
-    if st.button(
-        "← VOLVER AL MENÚ PRINCIPAL",
-        key="volver_menu",
-        type="secondary",
-        use_container_width=True
-    ):
-        st.session_state["seccion_activa"] = "menu"
-        st.session_state.pop("pegatina_compartida", None)
-        st.session_state.pop("fb_ruta_elegida", None)
-        st.rerun()
-
-
-# =========================================================
 # NOTICIAS EN LA PÁGINA PRINCIPAL
 # =========================================================
 
