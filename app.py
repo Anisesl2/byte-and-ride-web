@@ -194,6 +194,7 @@ def iniciar_google_oauth(pegatina_id=None, ruta=None, *, proponer_ruta=False):
                 almacen["flujos"].pop(clave, None)
         almacen["flujos"][nonce] = {
             "verifier": verifier, "creado": ahora,
+            "referido": st.session_state.get("fb26_ref"), "visita": st.session_state.get("fb26_visita"),
             "pegatina": pegatina_id or (None if ruta or proponer_ruta else id_pegatina_compartida()),
             "ruta": ruta if not pegatina_id and not proponer_ruta else None,
             "proponer_ruta": proponer_ruta,
@@ -307,6 +308,7 @@ def completar_google_oauth():
         st.session_state["refresh_token"] = refresh_token
         st.session_state["user_id"] = usuario.id
         st.session_state["username"] = username
+        fb_registro(usuario,registro)
         if registro.get("proponer_ruta"):
             st.session_state["seccion_activa"] = "rutas"
             st.session_state["abrir_propuesta_ruta"] = True
@@ -889,6 +891,8 @@ def cerrar_sesion():
     except Exception:
         pass
 
+    for campo in list(st.session_state):
+        if campo.startswith('fb26'):st.session_state.pop(campo,None)
     for key in [
         "access_token",
         "refresh_token",
@@ -1592,6 +1596,464 @@ def ordenar_rutas(lista_rutas):
             str(ruta.get("nombre", "")).lower()
         )
     )
+
+
+# Family Bike · comunidad y rutas personales
+import uuid as _uuid
+import math as _math
+import datetime as _dt
+from zoneinfo import ZoneInfo as _Zone
+from urllib.parse import urlsplit as _split, quote as _quote
+from functools import lru_cache as _lru
+import unicodedata as _ud
+import logging as _log
+
+def fb_hoy():
+    return _dt.datetime.now(_Zone("Europe/Madrid")).date()
+
+def fb_lunes():
+    d=fb_hoy()
+    return (d-_dt.timedelta(days=d.weekday())).isoformat()
+
+def fb_normal(s):
+    return ''.join(x for x in _ud.normalize('NFD',str(s or '').casefold()) if not _ud.combining(x))
+
+def fb_seguro(enlace,grupo=False):
+    try:
+        u=_split(enlace)
+        if u.scheme!='https' or not u.hostname or u.username or u.password or any(x.isspace() or x==chr(92) for x in enlace):return False
+        return not grupo or u.hostname in ('facebook.com','www.facebook.com','m.facebook.com','fb.com','chat.whatsapp.com','wa.me','www.instagram.com','instagram.com','t.me')
+    except ValueError:return False
+
+def fb_srv():
+    key=st.secrets.get('SUPABASE_SERVICE_ROLE_KEY')
+    if not key:return None
+    return create_client(SUPABASE_URL,key)
+
+def fb_tab(c,t):
+    return c.table('fb26_'+t)
+
+def fb_log(ex):
+    _log.getLogger('familybike').warning('Comunidad: %s',type(ex).__name__)
+
+def fb_evento(c,tipo,visita):
+    fb_tab(c,'eventos').upsert(dict(visita=visita,evento=tipo),on_conflict='visita,evento',ignore_duplicates=True).execute()
+
+def fb_llegada():
+    ses=st.session_state
+    if 'fb26_visita' not in ses:ses.fb26_visita=str(_uuid.uuid4())
+    try:
+        if st.query_params.get("invita"):
+            ses.fb26_ref=str(_uuid.UUID(st.query_params['invita']))
+    except ValueError:pass
+    if not ses.get('fb26_vista'):
+        try:
+            c=fb_srv()
+            if c:
+                fb_evento(c,'visita',ses.fb26_visita)
+                ses.fb26_vista=True
+        except Exception as e:fb_log(e)
+
+def fb_registro(usuario,registro):
+    try:
+        c=fb_srv()
+        if not c:return
+        inicio=_dt.datetime.fromtimestamp(registro['creado'],_dt.timezone.utc).isoformat()
+        c.rpc('fb26_alta',dict(persona=str(usuario.id),invitacion=registro.get('referido'),inicio=inicio)).execute()
+        if registro.get('visita'):fb_evento(c,'acceso',registro['visita'])
+        fb_total.clear()
+    except Exception as e:fb_log(e)
+
+@st.cache_data(ttl=120,show_spinner=False)
+def fb_total():
+    c=fb_srv()
+    if c:return c.table('profiles').select('id',count='exact',head=True).execute().count
+
+def fb_cifra():
+    try:
+        n=fb_total()
+        if n:return 'Ya somos '+f'{n:,}'.replace(',','.')+' moteros registrados'
+    except Exception as e:fb_log(e)
+    return 'Tu comunidad motera'
+
+def fb_identidad(uid):
+    tok=st.session_state.get('access_token')
+    if not tok or not uid:raise PermissionError()
+    real=supabase.auth.get_user(tok).user
+    if not real or str(real.id)!=str(uid):raise PermissionError()
+    return str(real.id)
+
+def fb_get(c,t,**eq):
+    q=fb_tab(c,t).select('*')
+    for k,v in eq.items():q=q.eq(k,v)
+    return q.execute().data or []
+
+def fb_count(q):
+    return q.execute().count or 0
+
+def fb_info(c,uid):
+    if not c:return {}
+    return {f['clave']:f for f in fb_get(c,'rutas',uid=uid)}
+
+def fb_marca(c,uid,ruta,datos,prefijo):
+    if not c:return
+    key=fb_clave_ruta(ruta)
+    d=datos.get(key,{})
+    fav=d.get('favorita',False)
+    estado=d.get('estado','Sin marcar')
+    with st.expander(('♥ ' if fav else '♡ ')+('Favorita' if fav else 'Guardar ruta')+(' · '+estado if estado!='Sin marcar' else '')):
+        with st.form('fb26_'+prefijo+key):
+            f=st.checkbox('Favorita',value=fav)
+            opciones=['Sin marcar','Pendiente','Realizada']
+            est=st.radio('Mi lista',opciones,index=opciones.index(estado),horizontal=True)
+            if st.form_submit_button('Guardar cambios',use_container_width=True):
+                try:
+                    fb_tab(c,'rutas').upsert(dict(uid=uid,clave=key,favorita=f,estado=est),on_conflict='uid,clave').execute()
+                except Exception as e:
+                    fb_log(e);st.error('No se pudo guardar. Vuelve a intentarlo.')
+                else:st.rerun()
+
+FB_TIPOS=['Curvas','Costa','Montaña','Pueblos','Mixta']
+FB_VIAS=['Sin autovía','Con autovía']
+FB_NIVELES=['Fácil','Media','Avanzada']
+FB_PROVINCIAS='A Coruña|Álava|Albacete|Alicante|Almería|Asturias|Ávila|Badajoz|Barcelona|Bizkaia|Burgos|Cáceres|Cádiz|Cantabria|Castellón|Ceuta|Ciudad Real|Córdoba|Cuenca|Girona|Granada|Guadalajara|Gipuzkoa|Huelva|Huesca|Illes Balears|Jaén|La Rioja|Las Palmas|León|Lleida|Lugo|Madrid|Málaga|Melilla|Murcia|Navarra|Ourense|Palencia|Pontevedra|Salamanca|Santa Cruz de Tenerife|Segovia|Sevilla|Soria|Tarragona|Teruel|Toledo|Valencia|Valladolid|Zamora|Zaragoza'.split('|')
+
+@st.cache_data(ttl=180,show_spinner=False)
+def fb_fichas():
+    c=fb_srv()
+    return {f['clave']:f for f in fb_get(c,'fichas')} if c else {}
+
+def fb_geo(a,b):
+    lat,lon=map(_math.radians,a);lat2,lon2=map(_math.radians,b)
+    h=_math.sin((lat2-lat)/2)**2+_math.cos(lat)*_math.cos(lat2)*_math.sin((lon2-lon)/2)**2
+    return 12742*_math.asin(min(1,_math.sqrt(h)))
+
+@st.cache_data(ttl=300,max_entries=6,show_spinner=False)
+def fb_distancias(claves):
+    res={}
+    for i in range(0,len(claves),25):
+        for k,t in cargar_trazados(claves[i:i+25]).items():
+            try:
+                seg=normalizar_trazado(t['segmentos'])
+                res[k]=(float(t.get('km') or sum(fb_geo(a,b) for tramo in seg for a,b in zip(tramo,tramo[1:]))),seg[0][0])
+            except (TypeError,KeyError,ValueError,IndexError):continue
+    return res
+
+def fb_datos(lista):
+    try:fichas=fb_fichas()
+    except Exception as e:fb_log(e);fichas={}
+    ds=fb_distancias(tuple(sorted(fb_clave_ruta(r) for r in lista)))
+    out={}
+    for r in lista:
+        k=fb_clave_ruta(r);f=dict(fichas.get(k,{}))
+        km,ini=ds.get(k,(None,None))
+        f['km']=float(f.get('km') or km or 0);f['inicio']=ini
+        if not f.get('provincia'):
+            nombre=' '+fb_normal(r.get('nombre'))+' '
+            f['provincia']=next((p for p in FB_PROVINCIAS if re.search(r'\b'+re.escape(fb_normal(p))+r'\b',nombre)),'')
+        out[k]=f
+    return out
+
+def fb_filtrar(lista,tag):
+    if st.session_state.pop(tag+'reset',False):
+        for k in list(st.session_state):
+            if k.startswith(tag):del st.session_state[k]
+    with st.expander('Filtros · provincia, distancia, duración y dificultad'):
+        a,b=st.columns(2)
+        def sel(col,label,ops):
+            return col.selectbox(label,['Todas']+ops,key=tag+label)
+        prov=sel(a,'Provincia',FB_PROVINCIAS)
+        dist=sel(b,'Distancia',['Hasta 50 km','50–100 km','100–200 km','Más de 200 km'])
+        dur=sel(a,'Duración',['Hasta 2 h','Media jornada (2–4 h)','Día completo (+4 h)'])
+        tipo=sel(b,'Tipo de ruta',FB_TIPOS)
+        via=sel(a,'Carretera',FB_VIAS)
+        nivel=sel(b,'Dificultad',FB_NIVELES)
+        origen=st.text_input('Cerca de mí · coordenadas de salida opcionales',placeholder='Ej. 36.46, -6.20',key=tag+'origen')
+        radio=st.slider('Radio en línea recta al inicio (km)',10,250,50,10,key=tag+'radio') if origen else None
+        st.caption('Cada filtro usa solo rutas con ese dato disponible. Las coordenadas no se guardan en tu perfil.')
+        if st.button('Limpiar filtros',key=tag+'clear'):
+            st.session_state[tag+'reset']=True
+            st.rerun()
+    valores=(prov,dist,dur,tipo,via,nivel,origen,radio)
+    if st.session_state.get(tag+'prev')!=valores:
+        st.session_state[tag+'prev']=valores
+        st.session_state['fb_pagina_publica' if tag=='fb26pub_' else 'fb_pagina_rutas']=0
+    if not origen and all(v=='Todas' for v in (prov,dist,dur,tipo,via,nivel)):return lista
+    if origen:
+        try:
+            x,y=map(float,origen.split(','))
+            if not (-90<=x<=90 and -180<=y<=180):raise ValueError()
+        except ValueError:
+            st.warning('Escribe latitud y longitud separadas por coma.');return lista
+    datos=fb_datos(lista)
+    def coincide(f):
+        for campo,v in [('provincia',prov),('tipo',tipo),('via',via),('nivel',nivel)]:
+            if v!='Todas' and fb_normal(v)!=fb_normal(f.get(campo)):return False
+        km=f['km'];m=f.get('minutos') or 0
+        if dist!='Todas' and (not km or dist!=('Hasta 50 km' if km<=50 else '50–100 km' if km<=100 else '100–200 km' if km<=200 else 'Más de 200 km')):return False
+        if dur!='Todas' and (not m or dur!=('Hasta 2 h' if m<=120 else 'Media jornada (2–4 h)' if m<=240 else 'Día completo (+4 h)')):return False
+        return not origen or (f.get('inicio') and fb_geo((x,y),f['inicio'])<=radio)
+    return [r for r in lista if coincide(datos[fb_clave_ruta(r)])]
+
+
+def fb_semana(c,lista):
+    if not lista:return None
+    lunes=fb_lunes()
+    index={fb_clave_ruta(r):r for r in lista}
+    if c:
+        actual=fb_get(c,'semana',lunes=lunes)
+        if actual and actual[0]['clave'] in index:return index[actual[0]['clave']]
+    claves=sorted(index)
+    elegida=claves[(_dt.date.fromisoformat(lunes).toordinal()//7)%len(claves)]
+    if c:
+        fb_tab(c,'semana').upsert(dict(lunes=lunes,clave=elegida,nombre=index[elegida]['nombre']),on_conflict='lunes',ignore_duplicates=True).execute()
+        if actual:
+            fb_tab(c,'semana').update(dict(clave=elegida,nombre=index[elegida]['nombre'],automatica=True)).eq('lunes',lunes).eq('clave',actual[0]['clave']).execute()
+    return index[elegida]
+
+def fb_destacada(publica=False):
+    try:
+        lista=cargar_rutas_publicas()
+        c=fb_srv()
+        r=fb_semana(c,lista)
+        if not r:return
+        clave=fb_clave_ruta(r)
+        ficha=fb_fichas().get(clave,{})
+        ts=cargar_trazados((clave,))
+        with st.container(border=True):
+            l,d=st.columns([5,4])
+            with l:
+                st.caption('RUTA DE LA SEMANA')
+                st.subheader(r['nombre'])
+                km=ficha.get('km') or ts.get(clave,{}).get('km')
+                if not km and ts:km=fb_datos([r])[clave]['km']
+                detalles=[ficha.get('provincia'),f'{float(km):.1f} km' if km else None,ficha.get('tipo'),ficha.get('nivel')]
+                st.caption(' · '.join(filter(None,detalles)) or 'Descubre el recorrido')
+                if c:
+                    try:
+                        votos=c.table('familybike_valoraciones').select('puntuacion').eq('ruta_clave',clave).execute().data
+                        if votos:st.caption(f"★ {sum(int(v['puntuacion']) for v in votos)/len(votos):.1f}/5 · {len(votos)} valoraciones")
+                    except Exception as e:fb_log(e)
+                if publica:
+                    referencia='&amp;invita='+st.session_state.fb26_ref if st.session_state.get('fb26_ref') else ''
+                    st.markdown(f'<a class="fb26ir" target="_self" href="?ruta={_quote(clave)}{referencia}">Ver ruta de la semana →</a>',unsafe_allow_html=True)
+                elif st.button('Abrir ruta de la semana',use_container_width=True):
+                    st.session_state.update(seccion_activa='rutas',fb_ruta_elegida=clave)
+                    st.rerun()
+            with d:
+                foto=ficha.get('foto') or r.get('imagen_url')
+                if foto and fb_seguro(foto):st.image(foto,use_container_width=True)
+                else:mostrar_mapa_ruta(r,ts,alto=190)
+    except Exception as e:fb_log(e)
+
+def fb_personal(c,uid,rutas,datos):
+    persona=fb_get(c,'personas',uid=uid)
+    if not persona:
+        fb_tab(c,'personas').upsert({'uid':uid},on_conflict='uid',ignore_duplicates=True).execute()
+        persona=fb_get(c,'personas',uid=uid)
+    persona=persona[0]
+    hechas=[r for r in rutas if datos.get(fb_clave_ruta(r),{}).get('estado')=='Realizada']
+    ds=fb_datos(hechas) if hechas else {}
+    n=len(hechas)
+    pendientes=sum(v['estado']=='Pendiente' for v in datos.values())
+    f=sum(v['favorita'] for v in datos.values())
+    inv=fb_count(fb_tab(c,'altas').select('uid',count='exact',head=True).eq('padrino',uid))
+    creadas=fb_count(c.table('familybike_rutas_propuestas').select('id',count='exact',head=True).eq('usuario_id',uid).eq('estado','aprobada'))
+    st.header('Mis rutas')
+    st.caption('Tus listas son privadas. En Invitar tienes tu enlace personal.')
+    a,b=st.columns(2)
+    a.metric('Realizadas',n)
+    b.metric('Kilómetros estimados',f"{sum(v['km'] for v in ds.values()):.1f}")
+    st.caption(f'{f} favoritas · {pendientes} pendientes · Cada recorrido cuenta una vez. Sin distancia: {sum(not v["km"] for v in ds.values())}.')
+    tab,log,invita=st.tabs(['Mis listas','Logros y clasificación','Invitar'])
+    with tab:
+        modo=st.radio('Mostrar',['Favoritas','Pendientes','Realizadas'],horizontal=True)
+        seleccion=[]
+        for r in rutas:
+            v=datos.get(fb_clave_ruta(r),{})
+            if (v.get('favorita') if modo=='Favoritas' else v.get('estado')==modo[:-1]):seleccion.append(r)
+        if not seleccion:st.info('Abre una ruta y pulsa «Guardar ruta» para añadirla aquí.')
+        for r in seleccion:
+            with st.container(border=True):
+                st.text(r['nombre'])
+                if st.button('Abrir recorrido',key='abrir26'+fb_clave_ruta(r)):
+                    st.session_state.update(seccion_activa='rutas',fb_ruta_elegida=fb_clave_ruta(r))
+                    st.rerun()
+                fb_marca(c,uid,r,datos,'lista')
+        if st.button('Explorar más rutas'):
+            st.session_state.seccion_activa='rutas';st.rerun()
+    with log:
+        for nombre,num,meta,unidad in [('Motero iniciado',1,1,'registro'),('Explorador',n,5,'rutas'),('Aventurero',n,15,'rutas'),('Leyenda Family Bike',n,50,'rutas'),('Creador de rutas',creadas,5,'publicadas'),('Embajador',inv,10,'invitaciones aceptadas')]:
+            st.progress(min(1.,num/meta),text=('✓ ' if num>=meta else '')+f'{nombre} · {num}/{meta} {unidad}')
+        st.subheader('Top 20 · rutas realizadas')
+        st.caption('Cada motero marca sus propias rutas. Solo aparecen quienes eligen un alias público.')
+        with st.form('fb26alias'):
+            alias=st.text_input('Alias público · déjalo vacío para salir de la clasificación',value=persona.get('alias') or '',max_chars=32).strip()
+            if st.form_submit_button('Guardar visibilidad'):
+                if alias and len(alias)<2:st.warning('Usa al menos dos caracteres.')
+                else:
+                    fb_tab(c,'personas').update({'alias':alias or None}).eq('uid',uid).execute()
+                    st.rerun()
+        top=c.rpc('fb26_ranking',{}).execute().data or []
+        if not top:st.caption('Aún no hay participantes con rutas realizadas.')
+        for i,row in enumerate(top,1):st.text(f"{i}. {row['alias']} · {row['total']} rutas")
+    with invita:fb_invitar(persona,inv)
+
+def fb_invitar(persona,inv):
+    enlace=FAMILYBIKE_PUBLIC_URL+'?invita='+persona['codigo']
+    st.subheader('Sal a rodar con tus amigos')
+    st.caption(f'{inv} altas nuevas con tu enlace · Insignia Embajador al llegar a 10.')
+    st.code(enlace,language=None)
+    st.link_button('Compartir por WhatsApp','https://wa.me/?'+urlencode({'text':'¿Qué ruta hacemos este finde? Únete gratis a Family Bike '+enlace}))
+    st.link_button('Compartir en Facebook','https://www.facebook.com/sharer/sharer.php?'+urlencode({'u':enlace}))
+
+def fb_proponer_grupo(c,uid,entrada):
+    pid=str(entrada['id'])
+    with st.expander('Proponer ficha en el directorio'):
+        with st.form('grupo26'+pid):
+            st.caption('Solo para representantes del grupo. La ficha y su enlace serán públicos tras la revisión.')
+            p=st.selectbox('Provincia',FB_PROVINCIAS+['Otra'],index=None)
+            texto=st.text_area('Descripción del grupo',max_chars=350).strip()
+            url=st.text_input('Enlace de contacto o invitación',placeholder='https://www.facebook.com/groups/...').strip()
+            ok=st.checkbox('Represento al grupo y autorizo la publicación de estos datos.')
+            if st.form_submit_button('Enviar a revisión'):
+                propia=c.table('familybike_mural_pegatinas').select('id').eq('id',pid).eq('usuario_id',uid).execute().data
+                if not propia:
+                    st.warning('Solo puede proponer la ficha quien publicó la pegatina.');return
+                if not ok or not p or not texto or not fb_seguro(url,True):
+                    st.warning('Completa la ficha con un enlace HTTPS de Facebook, WhatsApp, Instagram o Telegram.')
+                else:
+                    try:
+                        fb_tab(c,'grupos').insert(dict(autor=uid,pegatina=pid,nombre=entrada['nombre_grupo'],provincia=p,descripcion=texto,enlace=url)).execute()
+                        st.success('Ficha enviada a revisión.')
+                    except Exception:st.warning('No se pudo enviar. Comprueba si ya existe una ficha para esta pegatina.')
+
+def fb_directorio(c,uid=None):
+    st.subheader('Grupos moteros')
+    gs=fb_get(c,'grupos',aprobado=True)
+    if uid:
+        if st.button('Ir al muro para añadir mi grupo'):
+            st.session_state.seccion_activa='grupos';st.rerun()
+        st.caption('Publica tu pegatina desde tu cuenta y abre «Proponer ficha en el directorio». Si la subiste como invitado, consulta al administrador.')
+    if not gs:st.info('Aún no hay fichas publicadas. Puedes ver los grupos en el muro de pegatinas.');return
+    ps=st.selectbox('Buscar grupos por provincia',['Todas']+sorted({g['provincia'] for g in gs}))
+    seguidos={v['grupo'] for v in fb_get(c,'seguir',uid=uid)} if uid else set()
+    solo=uid and st.checkbox('Solo grupos que sigo')
+    gs=[g for g in gs if (ps=='Todas' or g['provincia']==ps) and (not solo or g['id'] in seguidos)]
+    if not gs:st.caption('No hay grupos que coincidan.');return
+    pag=st.selectbox('Página de grupos',range(1,(len(gs)+5)//6+1)) if len(gs)>6 else 1
+    for g in gs[(pag-1)*6:pag*6]:
+        gid=g['id']
+        peg=c.table('familybike_mural_pegatinas').select('nombre_grupo,imagen_webp').eq('id',g['pegatina']).limit(1).execute().data
+        if not peg:continue
+        with st.container(border=True):
+            a,b=st.columns([1,3])
+            with a:mostrar_pegatina_mural(peg[0],mostrar_nombre=False,cuadrada=True)
+            with b:
+                total=fb_count(fb_tab(c,'seguir').select('uid',count='exact',head=True).eq('grupo',gid))
+                st.text(g['nombre']);st.caption(f"{g['provincia']} · {total} seguidores")
+                st.text(g['descripcion'])
+                if fb_seguro(g['enlace'],True):st.link_button('Solicitar unirme ↗',g['enlace'])
+                if uid and st.button('Dejar de seguir' if gid in seguidos else 'Seguir grupo',key='seguir'+gid):
+                    if gid in seguidos:fb_tab(c,'seguir').delete().eq('uid',uid).eq('grupo',gid).execute()
+                    else:fb_tab(c,'seguir').upsert(dict(uid=uid,grupo=gid),on_conflict='uid,grupo').execute()
+                    st.rerun()
+
+def fb_ventajas(c):
+    st.header('Ventajas para miembros')
+    ofertas=fb_tab(c,'ofertas').select('*').eq('activa',True).gte('fin',fb_hoy().isoformat()).order('fin').execute().data
+    if not ofertas:st.info('Aquí aparecerán las ofertas confirmadas de nuestros colaboradores.')
+    for o in ofertas:
+        with st.container(border=True):
+            st.text(o['empresa']);st.text(o['ventaja'])
+            st.caption('Hasta el '+_dt.date.fromisoformat(o['fin']).strftime('%d/%m/%Y'))
+            if fb_seguro(o['enlace']):st.link_button('Consultar condiciones ↗',o['enlace'])
+
+def fb_panel26(uid):
+    c=cliente_admin_comunicados(uid)
+    desde=(_dt.datetime.now(_dt.timezone.utc)-_dt.timedelta(days=30)).isoformat()
+    st.subheader('Actividad · últimos 30 días')
+    cols=st.columns(4)
+    for col,tipo,label in zip(cols,['visita','unirme','acceso'],['Visitas','Clics en unirme','Accesos Google']):
+        col.metric(label,fb_count(fb_tab(c,'eventos').select('visita',head=True,count='exact').eq('evento',tipo).gte('fecha',desde)))
+    cols[3].metric('Nuevas altas',fb_count(fb_tab(c,'altas').select('uid',count='exact',head=True).gte('fecha',desde)))
+    st.caption('Visitas y clics cuentan una vez por sesión de Streamlit. Los accesos incluyen cuentas existentes. Altas desde la activación del módulo.')
+    st.caption('Altas con invitación: '+str(fb_count(fb_tab(c,'altas').select('uid',count='exact',head=True).not_.is_('padrino','null').gte('fecha',desde))))
+    lista=cargar_rutas_publicas()
+    if lista:
+        st.subheader('Ruta de la semana y filtros')
+        actual=fb_semana(c,lista)
+        idx={fb_clave_ruta(r):r for r in lista}
+        k=st.selectbox('Editar ruta',list(idx),index=list(idx).index(fb_clave_ruta(actual)),format_func=lambda x:idx[x]['nombre']+' · '+x,key='ed26')
+        if st.button('Destacar esta semana'):
+            fb_tab(c,'semana').upsert(dict(lunes=fb_lunes(),clave=k,nombre=idx[k]['nombre'],automatica=False),on_conflict='lunes').execute()
+            st.success('Ruta destacada actualizada.')
+        st.caption('El lunes se elige otra ruta automáticamente. El envío del jueves solo funciona si activas el flujo de GitHub.')
+        f=fb_fichas().get(k,{})
+        with st.form('editar26'+k):
+            def elegir(campo,titulo,ops):
+                opciones=['']+ops
+                return st.selectbox(titulo,opciones,index=opciones.index(f.get(campo) or ''),format_func=lambda x:x or 'Sin clasificar')
+            p=elegir('provincia','Provincia',FB_PROVINCIAS+['Otra'])
+            tipo=elegir('tipo','Tipo de ruta',FB_TIPOS)
+            via=elegir('via','Carretera',FB_VIAS)
+            nivel=elegir('nivel','Dificultad',FB_NIVELES)
+            km=st.number_input('Kilómetros · 0 usa el GPX',0.,100000.,float(f.get('km') or 0))
+            m=st.number_input('Duración en minutos · 0 si se desconoce',0,100000,int(f.get('minutos') or 0))
+            foto=st.text_input('URL HTTPS de la foto opcional',f.get('foto') or '').strip()
+            if st.form_submit_button('Actualizar ficha'):
+                if foto and not fb_seguro(foto):st.error('Revisa la URL de la foto.')
+                else:
+                    fb_tab(c,'fichas').upsert(dict(clave=k,provincia=p,tipo=tipo,via=via,nivel=nivel,km=km or None,minutos=m or None,foto=foto)).execute()
+                    fb_fichas.clear();fb_distancias.clear();st.success('Ficha guardada.')
+    st.subheader('Directorio · revisar grupos')
+    for g in fb_get(c,'grupos'):
+        gid=g['id']
+        with st.container(border=True):
+            st.text(g['nombre']+' · '+g['provincia']);st.text(g['descripcion']);st.text(g['enlace'])
+            if fb_seguro(g['enlace'],True):st.link_button('Revisar enlace',g['enlace'])
+            if st.button('Ocultar' if g['aprobado'] else 'Aprobar ficha',key='aprobar26'+gid):
+                fb_tab(c,'grupos').update({'aprobado':not g['aprobado']}).eq('id',gid).execute();st.rerun()
+            if st.checkbox('Confirmar retirada de la ficha y sus seguidores',key='conf26'+gid) and st.button('Retirar ficha',key='del26'+gid):
+                fb_tab(c,'grupos').delete().eq('id',gid).execute();st.rerun()
+    st.subheader('Ventajas confirmadas')
+    with st.form('oferta26'):
+        emp=st.text_input('Colaborador',max_chars=90).strip()
+        texto=st.text_area('Ventaja y condiciones',max_chars=600).strip()
+        enlace=st.text_input('Enlace HTTPS del colaborador').strip()
+        fin=st.date_input('Válida hasta',value=fb_hoy()+_dt.timedelta(days=30),min_value=fb_hoy())
+        if st.form_submit_button('Publicar ventaja'):
+            if emp and texto and fb_seguro(enlace):
+                fb_tab(c,'ofertas').insert(dict(empresa=emp,ventaja=texto,enlace=enlace,fin=fin.isoformat())).execute()
+                st.rerun()
+            else:st.warning('Completa todos los campos y revisa el enlace.')
+    for o in fb_get(c,'ofertas'):
+        st.text(o['empresa']+' · '+o['ventaja']+' · '+o['fin'])
+        if st.button('Desactivar' if o['activa'] else 'Activar',key='of26'+o['id']):
+            fb_tab(c,'ofertas').update(dict(activa=not o['activa'])).eq('id',o['id']).execute();st.rerun()
+
+def fb_puerta(url):
+    if st.session_state.get('fb26_ref'):
+        st.caption('Te han invitado a Family Bike. Tu primera alta contará para quien te invitó.')
+    if st.button('UNIRME GRATIS CON GOOGLE',type='primary',use_container_width=True,key='fb26join'):
+        st.session_state.fb26_join=True
+        try:
+            c=fb_srv()
+            if c:fb_evento(c,'unirme',st.session_state.fb26_visita)
+        except Exception as e:fb_log(e)
+    if st.session_state.get('fb26_join'):
+        with st.container(border=True):
+            st.write('Guarda rutas, sigue a tus grupos y descarga los GPX disponibles.')
+            st.link_button('Continuar con Google →',url,type='primary',use_container_width=True)
+    st.caption('Registro gratuito · Avisos opcionales · Clasificación voluntaria')
+
+def fb_preparar(uid):
+    try:
+        if fb_identidad(uid)!=str(uid):return None,{}
+        c=fb_srv()
+        if c:return c,fb_info(c,str(uid))
+    except Exception as e:fb_log(e)
+    return None,{}
 
 
 # El callback de Google debe procesarse antes de restaurar la sesión.
@@ -28941,6 +29403,10 @@ def mostrar_catalogo_publico(clave_elegida, error_google, url_acceso):
         ruta for ruta in rutas_publicas
         if busqueda in str(ruta.get("nombre") or "").casefold()
     ]
+    resultados=fb_filtrar(resultados,'fb26pub_')
+    if not resultados:
+        st.info("No hay rutas con esos filtros. Prueba a ampliar la búsqueda.")
+        return
     if not resultados:
         st.info("No hay rutas que coincidan con tu búsqueda." if busqueda else "Aún no hay rutas publicadas.")
         return
@@ -29177,11 +29643,11 @@ VIDEO_PORTADA_URL = (
 
 
 PORTADA_TEXTOS = {
-    "titulo": ("Título principal", "Rutas gratis y quedadas moteras", 100),
+    "titulo": ("Título principal", "Tu próxima aventura empieza aquí", 100),
     "descripcion": (
         "Descripción principal",
-        "Únete a Family Bike, una comunidad abierta a grupos moteros y a quienes ruedan por su cuenta. "
-        "Descubre rutas gratuitas, comparte las tuyas y entérate de las próximas quedadas y eventos.",
+        "Descubre nuevas carreteras, guarda tus rutas y conecta con otros moteros. "
+        "Únete gratis y prepara tu próxima salida.",
         300,
     ),
     "catalogo": ("Título del catálogo", "Rutas en moto", 100),
@@ -29254,6 +29720,8 @@ def mostrar_legal_familybike():
 **Aviso legal y condiciones de uso.** Family Bike (www.familybike.es) es una comunidad gratuita sin ánimo de lucro para compartir rutas y eventos moteros. Los usuarios deben respetar los derechos de terceros, no publicar datos personales o imágenes ajenas sin autorización y respetar las normas de circulación. Las rutas y eventos son informativos; cada participante debe comprobar su seguridad y vigencia. Los enlaces externos se rigen por las condiciones de sus titulares. Los contenidos ilícitos podrán retirarse.
 
 **Política de privacidad.** Tratamos el identificador de cuenta, correo electrónico obtenido mediante Google, nombre público, preferencias y contenidos que aportes (rutas, fotografías, comentarios y valoraciones) para gestionar el acceso y la participación, sobre la base de la prestación del servicio solicitado (art. 6.1.b RGPD). La seguridad y prevención de abusos se basan en el interés legítimo, sujeto a ponderación. Los contenidos que publiques en zonas públicas podrán ser vistos por terceros. No publiques información de terceros sin autorización. Las comunicaciones voluntarias de novedades requieren consentimiento independiente, revocable en cualquier momento.
+**Actividad de la comunidad.** Guardamos tus listas y grupos seguidos para tu cuenta. Los kilómetros son estimaciones. Tu alias y el total de rutas solo se mostrarán en el ranking si eliges participar. Al usar una invitación en el registro relacionamos el alta con quien te invitó para conceder insignias. Contabilizamos visitas y clics mediante un identificador de sesión aleatorio. Las coordenadas de búsqueda se usan para filtrar y no se guardan en tu perfil. Los avisos voluntarios pueden incluir la ruta semanal.
+
 
 **Proveedores.** Google interviene en la autenticación; Supabase en la gestión de cuentas, datos y archivos; Streamlit en la prestación de la web y Resend en el envío de correos. Los enlaces externos, como mapas, Facebook e Intermoto, pueden implicar tratamientos propios de sus titulares. La información sobre ubicaciones de tratamiento, garantías de transferencias internacionales y destinatarios adicionales debe completarse tras verificar la configuración y contratos de los proveedores.
 
@@ -29269,6 +29737,13 @@ def mostrar_legal_familybike():
 
 if not autenticado:
 
+    fb_llegada()
+    st.markdown("""<style>
+    .fb26ir,.fb26ir:visited {display:flex;align-items:center;justify-content:center;min-height:54px;background:#eeff00!important;color:#101010!important;border-radius:12px;padding:12px;font-weight:850;text-decoration:none!important}
+    .st-key-fb26join button {background:#eeff00!important;color:black!important;min-height:62px;border:0!important;border-radius:14px}
+    .st-key-fb26join button p {color:black!important;font-weight:900!important;font-size:18px!important}
+    .fb-portada-acciones {flex-wrap:wrap}
+    </style>""",unsafe_allow_html=True)
     pegatina_publica = id_pegatina_compartida()
     clave_compartida = clave_ruta_compartida()
     url_acceso_google = iniciar_google_oauth(ruta=clave_compartida)
@@ -29295,6 +29770,9 @@ if not autenticado:
         if " ".join(portada.get(campo, "").split()) == anterior:
             portada.pop(campo)
 
+    if portada.get("titulo")=="Rutas gratis y quedadas moteras":portada.pop("titulo")
+    if portada.get("descripcion","").startswith("Únete a Family Bike, una comunidad abierta a grupos moteros"):portada.pop("descripcion")
+    sufijo26='&amp;invita='+st.session_state.fb26_ref if st.session_state.get('fb26_ref') else '' 
     textos = {
         campo: html.escape(portada.get(campo, valor))
         for campo, (_, valor, _) in PORTADA_TEXTOS.items()
@@ -29321,11 +29799,11 @@ if not autenticado:
         f'<a class="fb-portada-cuenta" href="{html.escape(url_acceso_google, quote=True)}">Iniciar sesión</a>'
         '</div>'
         '<div class="fb-portada-presentacion"><div class="fb-portada-texto">'
-        '<p class="fb-portada-etiqueta">Tu comunidad motera</p>'
+        f'<p class="fb-portada-etiqueta">{fb_cifra()}</p>'
         f'<h1>{titulo_portada}</h1>'
         f'<p>{textos["descripcion"]}</p>'
         '<div class="fb-portada-acciones">'
-        '<a class="fb-portada-explorar" href="?catalogo=1" target="_self">🏍️ VER RUTAS →</a>'
+        f'<a class="fb-portada-explorar" href="?catalogo=1{sufijo26}" target="_self">🏍️ VER RUTAS →</a>'
         '</div>'
         f'<a class="fb-portada-proponer" href="{url_proponer_ruta}" target="_blank" '
         'rel="noopener noreferrer">Compartir mi ruta</a></div>'
@@ -29333,10 +29811,20 @@ if not autenticado:
         unsafe_allow_html=True,
     )
 
+    if not clave_compartida and st.query_params.get("catalogo")!="1":
+        fb_puerta(url_acceso_google)
     st.markdown(' <small>Al acceder con Google, Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. <a href="#fb-informacion-legal">Privacidad y derechos</a>.</small>', unsafe_allow_html=True)
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         st.link_button("📲 DESCARGAR APP FAMILY BIKE (ANDROID)", FAMILYBIKE_APK_URL, use_container_width=True)
+        fb_destacada(True)
+        with st.expander("Directorio de grupos moteros"):
+            try:
+                cp26=fb_srv()
+                if cp26:fb_directorio(cp26)
+                else:st.caption("Directorio en preparación.")
+            except Exception as e:
+                fb_log(e);st.caption("Directorio en preparación.")
         mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
@@ -29454,7 +29942,10 @@ if perfil_garaje:
 if st.session_state.get("seccion_activa") == "perfil":
     st.markdown("## 👤 EDITAR MI PERFIL")
     panel_preferencia_email(usuario_id, perfil=True)
-    st.info("Puedes cambiar tu nombre público sin cambiar tu cuenta de acceso ni perder tus rutas, garaje o permisos.")
+    if st.button("Mis rutas, insignias e invitaciones",key="fb26perfil"):
+        st.session_state.seccion_activa="mis_rutas"
+        st.rerun()
+    st.info("Puedes cambiar tu nombre público sin cambiar tu cuenta de acceso ni perder tus rutas, listas o permisos.")
 
     with st.form("formulario_editar_nombre", clear_on_submit=False):
         nombre_nuevo = st.text_input(
@@ -29602,8 +30093,13 @@ if seccion != seccion_anterior:
         st.session_state.pop("fb_opinion_abierta", None)
     st.session_state["fb_seccion_anterior"] = seccion
 
+cliente26,marcas26=None,{}
+if seccion in ('rutas','mis_rutas','directorio','ventajas','grupos'):
+    cliente26,marcas26=fb_preparar(usuario_id)
+    if cliente26 is None:
+        st.info('Las funciones de comunidad requieren la actualización de Supabase y la clave de servidor.')
 rutas = []
-if seccion in {"rutas", "quedadas"}:
+if seccion in {"rutas", "quedadas", "mis_rutas"}:
     try:
         rutas = datos_de_sesion("catalogo", cargar_catalogo_rutas)
     except Exception:
@@ -29631,6 +30127,10 @@ if st.session_state["seccion_activa"] == "menu":
         st.markdown("## Menú de Family Bike")
         accesos = [
             ("🗺️ EXPLORAR RUTAS", "rutas", "home_rutas", None),
+            ("♥ MIS RUTAS Y LOGROS", "mis_rutas", "home_listas26", None),
+            ("🤝 GRUPOS MOTEROS", "directorio", "home_dir26", None),
+            ("🛡️ MURO DE PEGATINAS", "grupos", "home_muro26", None),
+            ("🎁 VENTAJAS", "ventajas", "home_vent26", None),
             ("📅 NOTICIAS QUEDADAS", None, "home_quedadas", "https://www.facebook.com/groups/1646146103973952/"),
             ("📍 SUBIR MI RUTA", "rutas", "home_subir", None),
             ("👤 EDITAR MI PERFIL", "perfil", "home_perfil", None),
@@ -29681,6 +30181,14 @@ else:
 
 if st.session_state["seccion_activa"] == "menu":
     mostrar_noticias_inicio()
+    fb_destacada()
+if cliente26 is not None:
+    try:
+        if seccion=='mis_rutas':fb_personal(cliente26,str(usuario_id),rutas,marcas26)
+        elif seccion=='directorio':fb_directorio(cliente26,str(usuario_id))
+        elif seccion=='ventajas':fb_ventajas(cliente26)
+    except Exception as e:
+        fb_log(e);st.warning("No se pudo cargar esta sección. Revisa la instalación de comunidad.")
 
 
 # =========================================================
@@ -29712,6 +30220,7 @@ if st.session_state["seccion_activa"] == "rutas":
                 trazado_elegido = cargar_trazados((clave_elegida,))
                 mostrar_mapa_ruta(elegida, trazado_elegido, alto=320)
                 descargar_gpx_ruta(elegida, trazado_elegido, "seleccionada")
+                fb_marca(cliente26,str(usuario_id),elegida,marcas26,'destacada')
                 recorrido = elegida.get("url")
                 if isinstance(recorrido, str) and recorrido.startswith(("https://", "http://")):
                     st.link_button("Abrir recorrido ↗", recorrido, type="primary", use_container_width=True)
@@ -29800,6 +30309,7 @@ if st.session_state["seccion_activa"] == "rutas":
         if busqueda.lower() in ruta.get("nombre", "").lower()
     ]
 
+    rutas_filtradas=fb_filtrar(rutas_filtradas,'fb26priv_')
     if busqueda != st.session_state.get("fb_busqueda_anterior"):
         st.session_state["fb_busqueda_anterior"] = busqueda
         st.session_state["fb_pagina_rutas"] = 0
@@ -29868,6 +30378,7 @@ if st.session_state["seccion_activa"] == "rutas":
                     )
 
                 descargar_gpx_ruta(ruta, trazados, "catalogo")
+                fb_marca(cliente26,str(usuario_id),ruta,marcas26,'catalogo')
                 fb_panel_opiniones(ruta, usuario_id, es_admin)
 
 
@@ -30867,6 +31378,8 @@ if st.session_state["seccion_activa"] == "grupos":
                                 st.rerun()
 
                     compartir_pegatina_mural(entrada)
+                    if cliente26:
+                        fb_proponer_grupo(cliente26,str(usuario_id),entrada)
 
         if pagina_mural or len(entradas_mural) > por_pagina:
             anterior, siguiente = st.columns(2)
@@ -31013,6 +31526,11 @@ if st.session_state["seccion_activa"] == "administracion":
         st.error("No tienes permisos para acceder a esta sección.")
         st.session_state["seccion_activa"] = "menu"
         st.stop()
+    with st.expander("Comunidad · Estadísticas, rutas, grupos y ventajas"):
+        if st.checkbox("Abrir herramientas de comunidad", key="fb26tools"):
+            try:fb_panel26(usuario_id)
+            except Exception as e:
+                fb_log(e);st.error("Comprueba 01_supabase.sql y SUPABASE_SERVICE_ROLE_KEY.")
 
     st.markdown(
         """
