@@ -4417,7 +4417,7 @@ if st.session_state["seccion_activa"] == "quedadas":
                 placeholder="Ejemplo: Gasolinera de San Fernando"
             )
 
-            st.markdown("#### HORARIOS ADICIONALES")
+            st.markdown("#### Horarios ADICIONALES")
 
             anadir_horario_2 = st.checkbox(
                 "Añadir una segunda hora de salida"
@@ -5476,101 +5476,108 @@ if st.session_state["seccion_activa"] == "administracion":
         st.error("No tienes permisos para acceder a esta sección.")
         st.session_state["seccion_activa"] = "menu"
         st.stop()
-    import sys as _ide_sys
     import html as _ide_html
-    from datetime import datetime as _ide_dt, timezone as _ide_tz
     _ide_files = {
-        "rutas": ("rutas", "Rutas", "Publicaciones, propuestas, trazados y comentarios"),
-        "usuarios": ("usuarios", "Usuarios", "Cuentas registradas y perfiles"),
-        "quedadas": ("quedadas", "Quedadas", "Eventos, horarios y participantes"),
-        "noticias": ("noticias", "Noticias", "Publicaciones y contenido destacado"),
-        "mural_admin": ("muro", "Muro de pegatinas", "Moderación de pegatinas de grupos"),
-        "comunidad": ("comunidad", "Comunidad", "Estadísticas, rutas destacadas y ventajas"),
-        "correo": ("correo", "Correo", "Consentimientos y comunicaciones"),
-        "admins": ("permisos", "Administradores", "Cuentas con acceso al panel"),
-        "garajes": ("limpieza", "Fotos antiguas", "Limpieza de fotos del antiguo garaje"),
-        "supabase": ("supabase", "Supabase", "Explorador de tablas en modo lectura"),
+        "rutas": ("🛣️", "Rutas", "Publicaciones, propuestas, trazados y comentarios"),
+        "quedadas": ("📅", "Quedadas", "Eventos, horarios y participantes"),
+        "noticias": ("📰", "Noticias", "Publicaciones y contenido destacado"),
+        "usuarios": ("👥", "Usuarios", "Cuentas registradas y perfiles"),
+        "mural_admin": ("🏷️", "Pegatinas", "Moderación del muro de pegatinas de grupos"),
+        "comunidad": ("📊", "Comunidad", "Estadísticas, ruta de la semana y ventajas"),
+        "correo": ("📧", "Correo", "Consentimientos y envío de comunicados"),
+        "admins": ("🔐", "Administradores", "Cuentas con acceso a este panel"),
+        "garajes": ("🧹", "Fotos antiguas", "Limpieza de fotos del antiguo garaje"),
+        "supabase": ("🗄️", "Datos", "Explorador de tablas de Supabase, solo lectura"),
     }
-    _ide_version = _ide_sys.version.split()[0]
     _ide_user = _ide_html.escape(str(username_actual))
     st.markdown("""
 <style>
-.stApp:has(.fb-ide){
- --ide-bg:#0d1119;--ide-panel:#151b27;--ide-line:#30394a;--ide-fg:#d9e2f1;--ide-muted:#a2afc5;
- --ide-blue:#81c5ff;--ide-green:#78e1be;--ide-font:"Cascadia Code","JetBrains Mono",Consolas,monospace;
- --fb-bg:var(--ide-bg);--fb-card:var(--ide-panel);--fb-surface:var(--ide-panel);--fb-line:var(--ide-line);
- --fb-accent:var(--ide-blue);--fb-text:var(--ide-fg);--fb-muted:var(--ide-muted);
- background:var(--ide-bg)!important;color:var(--ide-fg)!important}
-.stApp:has(.fb-ide) :is([data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]){background:var(--ide-bg)!important}
-.stApp:has(.fb-ide) [data-testid="stMainBlockContainer"]{max-width:1480px!important;padding:1.2rem 3% 3rem!important}
-.stApp:has(.fb-ide) :is(.footer,.garaje-card){display:none!important}
-.stApp:has(.fb-ide) :is(p,label,h1,h2,h3,h4,button,a,input,textarea,code,pre,summary,[data-baseweb="select"],[data-testid="stMetricValue"]),.fb-ide,.ide-code,.ide-tree,.ide-shell,.ide-status,.ide-tab{
- font-family:var(--ide-font)!important;text-shadow:none!important;letter-spacing:normal!important}
-.stApp:has(.fb-ide) :is(h1,h2,h3,h4){color:#c3d9fa!important;-webkit-text-fill-color:#c3d9fa!important;font-size:1.04rem!important;text-align:left!important}
-.stApp:has(.fb-ide) :is(label,p,[data-testid="stCaptionContainer"] p){color:var(--ide-fg)!important;-webkit-text-fill-color:var(--ide-fg)!important}
-.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a){
- background:#222d40!important;border:1px solid #40516a!important;border-radius:5px!important;box-shadow:none!important;min-height:40px!important;
- color:#e4edff!important;font-weight:500!important;text-transform:none!important;transform:none!important}
-.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a) p{color:inherit!important;-webkit-text-fill-color:currentColor!important;font-size:14px!important;font-weight:500!important}
-.stApp:has(.fb-ide) :is(.stButton,.stFormSubmitButton) button[kind="primary"]{background:#18548c!important;border-color:#5097dc!important}
-.stApp:has(.fb-ide) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a):hover{background:#304567!important;border-color:#8ecaff!important}
-.stApp:has(.fb-ide) button:disabled{opacity:.55!important}
-.stApp:has(.fb-ide) :focus-visible{outline:2px solid #8ccaff!important;outline-offset:2px}
-.stApp:has(.fb-ide) :is([data-testid="stForm"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"]){
- border-color:var(--ide-line)!important;background:var(--ide-panel)!important;border-radius:5px!important}
-.stApp:has(.fb-ide) :is(input,textarea,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]){
- background:#0c1320!important;color:#e3edff!important;-webkit-text-fill-color:#e3edff!important;border-color:#42516a!important;border-radius:4px!important}
-.stApp:has(.fb-ide) :is(input,textarea)::placeholder{-webkit-text-fill-color:#93a4bf!important}
-.fb-ide,.ide-tab,.ide-status{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px}
-.fb-ide{background:#191f2c;border:1px solid var(--ide-line);border-radius:8px 8px 0 0;padding:13px 18px;color:#b1c2da}
-.fb-ide strong{color:#eef5ff;font-size:16px}.fb-ide em{font-style:normal;color:var(--ide-green);margin-left:auto;overflow-wrap:anywhere}
-.fb-ide svg{width:26px;height:26px}.ide-tree{padding:10px 0;color:#a6bad6;font-size:12px;line-height:2}
-.ide-tree b{color:#e0e8fa;font-size:14px}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"]{display:flex;gap:3px;flex-direction:column;align-items:stretch}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label{margin:0!important;padding:9px 10px!important;border-left:3px solid transparent;cursor:pointer;min-height:39px}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label>div:first-child{width:1px!important;opacity:0;position:absolute}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p{font-size:14px!important;font-weight:400!important;white-space:nowrap}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p:before{content:"◆ ";color:#75bbf7;-webkit-text-fill-color:#75bbf7}
-.stApp:has(.fb-ide) .st-key-ide_tree label:hover{background:#1b263b}
-.stApp:has(.fb-ide) .st-key-ide_tree label:has(input:checked){background:#203554;border-color:#78bfff}
-.stApp:has(.fb-ide) .st-key-ide_tree label:focus-within{outline:1px solid #82bdff}
-.ide-tab{background:#151c28;border-bottom:1px solid var(--ide-line);color:#98a9c5}
-.ide-tab b{border-top:2px solid #76b8ff;background:#202a3c;color:#f7d888;padding:10px 15px}
-.ide-code{background:#101622;padding:14px 0;border-bottom:1px solid var(--ide-line);font-size:14px;line-height:1.9;overflow:auto;white-space:nowrap;color:#c9d6ec}
-.ide-code i{display:inline-block;width:42px;text-align:right;padding-right:15px;color:#7185a5;font-style:normal;user-select:none}
-.ide-code b{color:#cb9aff}.ide-code strong{color:#7ac8ff}.ide-code span{color:#a7dca1}.ide-code small{color:#91a5bd;font-size:13px}
-.ide-shell{background:#090e16;padding:14px 18px;border-top:1px solid #42506a;font-size:13px;color:#b2c2d9;line-height:1.85;overflow-wrap:anywhere}
-.ide-shell b{color:#86c9ff}.ide-shell span{color:#77dfb5}.ide-status{padding:6px 12px;background:#193b60;color:#e0efff;font-size:12px;justify-content:space-between}
+.stApp:has(.fb-admin){background:#0c0e11!important;color:#f2f5f9!important}
+.stApp:has(.fb-admin) :is([data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stHeader"]){background:#0c0e11!important}
+.stApp:has(.fb-admin) [data-testid="stMainBlockContainer"]{max-width:1180px!important;padding:1.4rem clamp(.9rem,3vw,2rem) 3rem!important}
+.stApp:has(.fb-admin) :is(p,label,h1,h2,h3,h4,button,a,input,textarea,summary,[data-baseweb="select"]){font-family:system-ui,sans-serif!important;text-shadow:none!important;letter-spacing:normal!important}
+.stApp:has(.fb-admin) h1{font-size:clamp(28px,4vw,38px)!important}
+.stApp:has(.fb-admin) h2{font-size:26px!important}
+.stApp:has(.fb-admin) h3{font-size:21px!important}
+.stApp:has(.fb-admin) h4{font-size:18px!important}
+.stApp:has(.fb-admin) :is(p,label,[data-testid="stCaptionContainer"] p){font-size:16px!important;line-height:1.5!important}
+.stApp:has(.fb-admin) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a){
+ min-height:56px!important;border-radius:14px!important;border:1px solid #444d5a!important;background:#222831!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important;
+ transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.stApp:has(.fb-admin) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a) p{
+ font-size:16px!important;font-weight:750!important;line-height:1.25!important;color:inherit!important;-webkit-text-fill-color:currentColor!important}
+.stApp:has(.fb-admin) :is(.stButton,.stFormSubmitButton) button[kind="primary"]{
+ background:#ffd400!important;border-color:#ffd400!important;color:#101010!important;-webkit-text-fill-color:#101010!important}
+.stApp:has(.fb-admin) :is(.stButton,.stDownloadButton,.stFormSubmitButton,.stLinkButton) :is(button,a):hover{
+ background:#323b47!important;border-color:#ffd400!important;transform:translateY(-1px)}
+.stApp:has(.fb-admin) :is(.stButton,.stFormSubmitButton) button[kind="primary"]:hover{background:#ffe04c!important}
+.stApp:has(.fb-admin) button:disabled{opacity:.5!important}
+.stApp:has(.fb-admin) :focus-visible{outline:3px solid #fff!important;outline-offset:3px}
+.stApp:has(.fb-admin) :is([data-testid="stForm"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"]){
+ border:1px solid #343b44!important;background:#151a20!important;border-radius:18px!important;box-shadow:0 10px 28px #0005}
+.stApp:has(.fb-admin) [data-testid="stExpander"] summary{min-height:58px!important;font-size:17px!important;font-weight:800!important;padding:8px 6px!important}
+.stApp:has(.fb-admin) :is(input,textarea,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]){
+ background:#191e25!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid #414751!important;border-radius:12px!important;font-size:16px!important}
+.stApp:has(.fb-admin) :is([data-baseweb="select"]>div,[data-baseweb="input"]){min-height:52px!important}
+.stApp:has(.fb-admin) :is([data-baseweb="select"]>div,[data-baseweb="input"],textarea):focus-within{
+ border-color:#ffd400!important;box-shadow:0 0 0 3px #ffd40033!important}
+.stApp:has(.fb-admin) :is([role="radiogroup"] label,[data-testid="stCheckbox"] label){padding:10px 8px!important;min-height:48px}
+.stApp:has(.fb-admin) [data-testid="stTabs"] [role="tablist"]{gap:6px;background:#14181e;border:1px solid #303741;border-radius:16px;padding:6px}
+.stApp:has(.fb-admin) [data-testid="stTabs"] [role="tab"]{border-radius:11px;padding:12px 16px;font-size:16px;font-weight:750;min-height:52px}
+.stApp:has(.fb-admin) [data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:#ffd400;color:#101010!important;-webkit-text-fill-color:#101010!important}
+.stApp:has(.fb-admin) [data-testid="stMetric"]{padding:16px 18px}
+.stApp:has(.fb-admin) :is([data-testid="stAlert"],[data-testid="stNotification"]){border-radius:14px!important}
+.fb-admin{display:flex;align-items:center;gap:18px;flex-wrap:wrap;border:1px solid #3a424e;border-radius:24px;
+ padding:clamp(18px,3vw,30px);background:linear-gradient(120deg,#1b2028,#12161c 60%);box-shadow:0 20px 48px #0007;margin-bottom:16px}
+.fb-admin img{width:140px;max-height:60px;object-fit:contain}
+.fb-admin h1{margin:0!important;line-height:1.1!important}
+.fb-admin p{margin:6px 0 0!important;color:#c1c9d3!important;-webkit-text-fill-color:#c1c9d3!important}
+.fb-admin .fb-admin-kicker{color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font-size:12px!important;
+ font-weight:850;letter-spacing:.13em!important;text-transform:uppercase;margin:0 0 6px!important}
+.fb-admin-modulo{border:1px solid #343b44;border-left:5px solid #ffd400;border-radius:16px;background:#151a20;
+ padding:16px 20px;margin:18px 0 6px}
+.fb-admin-modulo strong{font-size:22px}
+.fb-admin-modulo span{display:block;color:#c1c9d3;margin-top:3px;font-size:15px}
+.stApp .st-key-fb_admin_nav button{min-height:74px!important;border-radius:18px!important}
+.stApp .st-key-fb_admin_nav button p{font-size:17px!important}
 @media(max-width:760px){
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"]{flex-direction:row;flex-wrap:wrap}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label{padding:6px!important;min-height:36px}
-.stApp:has(.fb-ide) .st-key-ide_tree [role="radiogroup"] label p{font-size:12px!important}
-.ide-code{font-size:12px}.ide-code i{width:28px;padding-right:9px}.ide-tab{font-size:11px;gap:6px}.fb-ide{gap:9px;padding:10px}.ide-tree{padding:0}}
+ .stApp .st-key-fb_admin_nav [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important;gap:8px!important}
+ .stApp .st-key-fb_admin_nav [data-testid="stColumn"]{flex:1 1 44%!important;width:auto!important;min-width:0!important}
+ .stApp .st-key-fb_admin_nav button{min-height:68px!important}
+ .fb-admin img{width:110px}
+}
 </style>
 """,unsafe_allow_html=True)
-    st.markdown(f"""<div class="fb-ide fb-admin-terminal"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#65b4ef" d="M8 14V6Q8 2 14 2H20Q24 2 24 6V12Q24 16 19 16H12Q6 16 6 23H4Q1 23 1 17V14Q1 9 6 9H16V8H8Z"/><circle cx="12" cy="5" r="1.5" fill="#121923"/><path fill="#ffda74" d="M24 18V26Q24 30 18 30H12Q8 30 8 26V21Q8 17 13 17H20Q26 17 26 9H28Q31 9 31 15V18Q31 23 26 23H16V24H24Z"/><circle cx="20" cy="27" r="1.5" fill="#121923"/></svg><strong>Family Bike</strong> / admin / app.py <em>● {_ide_user} · administrador</em></div>""",unsafe_allow_html=True)
-    _ide_nav,_ide_main=st.columns([1,3.8],gap="medium")
-    with _ide_nav:
-        st.markdown('<div class="ide-tree">EXPLORADOR<br><b>▾ familybike / admin</b></div>',unsafe_allow_html=True)
-        _ide_sel=st.radio("Módulos de administración",list(_ide_files),format_func=lambda x:_ide_files[x][0]+".py",
-                          key="ide_tree",label_visibility="collapsed")
-        st.divider()
-        if st.button("← Volver a la web",key="ide_back",use_container_width=True):
-            st.session_state["seccion_activa"]="menu"
-            st.session_state.pop("pegatina_compartida",None)
-            st.session_state.pop("fb_ruta_elegida",None)
-            st.rerun()
-        if st.button("Cerrar sesión",key="ide_logout",use_container_width=True):
-            cerrar_sesion()
-            st.rerun()
-    _ide_file,_ide_title,_ide_info=_ide_files[_ide_sel]
-    _ide_hist=st.session_state.setdefault("fb_ide_hist",[])
-    if not _ide_hist or _ide_hist[-1][1]!=_ide_file:
-        _ide_hist.append((_ide_dt.now(_ide_tz.utc).strftime("%H:%M:%S"),_ide_file))
-        del _ide_hist[:-3]
-    with _ide_main:
-        st.markdown(f"""<div class="ide-tab"><b>{_ide_file}.py</b> admin &nbsp;›&nbsp; {_ide_title}</div>
-<div class="ide-code"><div><i>1</i><small># {_ide_info}</small></div><div><i>2</i><b>if</b> <strong>comprobar_es_admin</strong>(usuario_id):</div><div><i>3</i>&nbsp;&nbsp;&nbsp;&nbsp;seccion = <span>"{_ide_title}"</span></div></div>""",unsafe_allow_html=True)
+    st.markdown(f'<div class="fb-admin"><img src="{LOGO_URL}" alt="Family Bike"><div><p class="fb-admin-kicker">Family Bike · Administración</p><h1>Panel de administrador</h1><p>Hola, {_ide_user}. Elige qué quieres gestionar: cada botón abre solo esa sección.</p></div></div>',unsafe_allow_html=True)
+    _ide_volver,_ide_salir=st.columns(2,gap="small")
+    if _ide_volver.button("← Volver a la web",key="ide_back",use_container_width=True):
+        st.session_state["seccion_activa"]="menu"
+        st.session_state.pop("pegatina_compartida",None)
+        st.session_state.pop("fb_ruta_elegida",None)
+        st.rerun()
+    if _ide_salir.button("Cerrar sesión",key="ide_logout",use_container_width=True):
+        cerrar_sesion()
+        st.rerun()
+    _ide_sel=st.session_state.get("fb_admin_modulo","rutas")
+    if _ide_sel not in _ide_files:
+        _ide_sel="rutas"
+    st.markdown("### ¿Qué quieres gestionar?")
+    with st.container(key="fb_admin_nav"):
+        _ide_claves=list(_ide_files)
+        for _ide_i in range(0,len(_ide_claves),5):
+            _ide_fila=_ide_claves[_ide_i:_ide_i+5]
+            for _ide_col,_ide_clave in zip(st.columns(5,gap="small"),_ide_fila):
+                _ide_icono,_ide_nombre,_=_ide_files[_ide_clave]
+                if _ide_col.button(f"{_ide_icono} {_ide_nombre}",key="fb_admin_nav_"+_ide_clave,
+                                   type="primary" if _ide_clave==_ide_sel else "secondary",
+                                   use_container_width=True):
+                    st.session_state["fb_admin_modulo"]=_ide_clave
+                    st.rerun()
+    _ide_icono,_ide_title,_ide_info=_ide_files[_ide_sel]
+    st.markdown(f'<div class="fb-admin-modulo"><strong>{_ide_icono} {_ide_title}</strong><span>{_ide_info}</span></div>',unsafe_allow_html=True)
+    with st.container(key="fb_admin_main"):
         if _ide_sel=="comunidad":
             try:
                 fb_panel26(usuario_id)
@@ -5582,7 +5589,7 @@ if st.session_state["seccion_activa"] == "administracion":
             fb_ex_panel(usuario_id)
 
         elif _ide_sel=="mural_admin":
-            st.markdown("### MODERACIÓN DEL MURO DE PEGATINAS")
+            st.markdown("### Moderación del muro de pegatinas")
             if st.session_state.pop("fb_mural_admin_borrado", False):
                 st.success("Pegatina eliminada del muro.")
             try:
@@ -5637,7 +5644,7 @@ if st.session_state["seccion_activa"] == "administracion":
             panel_admin_comunicados(usuario_id)
 
         elif _ide_sel=="rutas":
-            st.markdown("### RUTAS PUBLICADAS")
+            st.markdown("### Rutas publicadas")
             fb_panel_eliminar_publicadas(usuario_id)
             st.divider()
             with st.expander("⭐ MODERAR COMENTARIOS DE RUTAS"):
@@ -5655,7 +5662,7 @@ if st.session_state["seccion_activa"] == "administracion":
 
             editar_trazado_admin()
             st.divider()
-            st.markdown("### MODERACIÓN DE RUTAS")
+            st.markdown("### Moderación de rutas")
             try:
                 pendientes = (
                     supabase.table("familybike_rutas_propuestas")
@@ -5737,7 +5744,7 @@ if st.session_state["seccion_activa"] == "administracion":
         # =====================================================
 
         elif _ide_sel=="usuarios":
-            st.markdown("### 👥 USUARIOS REGISTRADOS")
+            st.markdown("### Usuarios registrados")
             st.caption("Nombres de acceso. Las rutas aprobadas se conservan al eliminar una cuenta.")
 
             try:
@@ -5880,7 +5887,7 @@ if st.session_state["seccion_activa"] == "administracion":
 
         elif _ide_sel=="quedadas":
 
-            st.markdown("### GESTIÓN DE TODAS LAS QUEDADAS")
+            st.markdown("### Todas las quedadas")
 
             st.warning(
                 "La eliminación es definitiva. Se borrarán también "
@@ -6020,7 +6027,7 @@ if st.session_state["seccion_activa"] == "administracion":
                             respuesta_horarios_admin.data or []
                         )
 
-                        st.markdown("#### HORARIOS")
+                        st.markdown("#### Horarios")
 
                         if horarios_admin:
 
@@ -6146,7 +6153,7 @@ if st.session_state["seccion_activa"] == "administracion":
 
         elif _ide_sel=="noticias":
 
-            st.markdown("### PUBLICAR NOTICIA")
+            st.markdown("### Publicar noticia")
 
             st.write(
                 "Las noticias activas aparecerán en la página principal "
@@ -6227,7 +6234,7 @@ if st.session_state["seccion_activa"] == "administracion":
                         )
 
             st.divider()
-            st.markdown("### GESTIONAR NOTICIAS PUBLICADAS")
+            st.markdown("### Noticias publicadas")
 
             try:
 
@@ -6386,7 +6393,7 @@ if st.session_state["seccion_activa"] == "administracion":
 
         elif _ide_sel=="admins":
 
-            st.markdown("### ADMINISTRADORES DE FAMILY BIKE")
+            st.markdown("### Administradores de Family Bike")
 
             st.write(
                 "Todos los administradores tienen los mismos permisos. "
@@ -6464,7 +6471,7 @@ if st.session_state["seccion_activa"] == "administracion":
                 st.divider()
 
                 # AÑADIR ADMINISTRADOR
-                st.markdown("#### ➕ AÑADIR ADMINISTRADOR")
+                st.markdown("#### Añadir administrador")
 
                 with st.form("form_anadir_admin"):
 
@@ -6552,7 +6559,7 @@ if st.session_state["seccion_activa"] == "administracion":
                 st.divider()
 
                 # ELIMINAR ADMINISTRADOR
-                st.markdown("#### ➖ RETIRAR ADMINISTRADOR")
+                st.markdown("#### Retirar administrador")
 
                 if len(lista_admins) <= 1:
 
@@ -6639,8 +6646,12 @@ if st.session_state["seccion_activa"] == "administracion":
 
 
 
-    _ide_lines="<br>".join(f'<span>›</span> {t} UTC &nbsp; <b>{f}.py</b>' for t,f in _ide_hist)
-    st.markdown(f"""<div class="ide-shell"><b>CONSOLA</b> &nbsp; / &nbsp; Últimos módulos abiertos<br>{_ide_lines}</div><div class="ide-status"><span>Python {_ide_version}</span><span>UTF-8 &nbsp; · &nbsp; {_ide_file}.py</span><span>Family Bike / admin</span></div>""",unsafe_allow_html=True)
+    st.divider()
+    if st.button("← Volver a la web",key="ide_back_final",use_container_width=True):
+        st.session_state["seccion_activa"]="menu"
+        st.session_state.pop("pegatina_compartida",None)
+        st.session_state.pop("fb_ruta_elegida",None)
+        st.rerun()
 
 # =========================================================
 # PIE DE PÁGINA
