@@ -2086,6 +2086,14 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     .fbx .cta,.fbx .web{min-height:56px;padding:10px 19px;font-size:16px;border:1px solid #687077;border-radius:13px;gap:10px;background:#1a1f24;color:white!important}
     .fbx .cta{background:var(--oro)!important;color:#090909!important;border-color:var(--oro)}
     .fbx .minor{font-size:14px;color:var(--oro)!important;gap:8px}
+    .fbx .trust{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+    .fbx .trust span{border:1px solid #394047;background:#15191d;border-radius:30px;padding:6px 12px;font-size:13px;font-weight:700;color:#d7dee7!important}
+    .fbx .cover{box-shadow:0 24px 60px #0008}
+    .fbx .cta{box-shadow:0 10px 26px #ffd40033}
+    .fbx .card{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+    .fbx .card:hover{border-color:#ffd40088;transform:translateY(-2px);box-shadow:0 16px 36px #0007}
+    .fbx a{transition:filter .15s ease,transform .15s ease}
+    .fbx .cta:hover,.fbx .web:hover{transform:translateY(-1px)}
     .fbx .phone{width:min(100%,257px);margin:auto;position:relative;padding:9px;border:2px solid #777;border-radius:37px;background:#070809;box-shadow:0 18px 44px #0009;transform:rotate(4deg);pointer-events:none}
     .fbx .screen{border-radius:27px;background:#14181c;overflow:hidden}
     .fbx .photo{width:100%;height:187px;object-fit:cover;display:block}
@@ -2133,7 +2141,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     ('mapa','Mapa y rutas','Elige la próxima salida','Busca por provincia, kilómetros o tipo de carretera.',['Abre Ver rutas y aplica los filtros que te interesen.','Toca Usar ruta y entra con Google.','Abre Google Maps o descarga el GPX si está disponible.'],catalogo,'Ver rutas'),
     ('listas','Mis rutas','Guarda las que te gustan','Organiza las rutas que quieres hacer y las que ya conoces.',['Abre Guardar ruta en la ficha del recorrido.','Marca Favorita o elige Pendiente o Realizada.','Guarda los cambios y consulta Mis rutas y logros.'],cuenta,'Entrar con Google'),
     ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'#muro-de-pegatinas','Ir al muro'),
-    ('quedadas','Quedadas','¿Quién sale este finde?','Consulta las convocatorias de la comunidad en Facebook.',['Abre Noticias quedadas desde el menú.','Busca una salida y revisa la hora y el punto de encuentro.','Contacta con quien organiza la ruta para confirmar.'],'https://www.facebook.com/groups/1646146103973952/','Abrir Facebook'),
+    ('quedadas','Quedadas','¿Quién sale este finde?','Apúntate a una salida o crea la tuya dentro de Family Bike.',['Entra gratis con Google y abre Quedadas.','Elige una salida y revisa hora y punto de encuentro.','Pulsa Me apunto y a rodar.'],cuenta,'Entrar y ver quedadas'),
     ('logros','Logros','Tus kilómetros y tus insignias','Cada recorrido marcado como realizado cuenta una vez.',['Abre Mis rutas y logros para ver tus kilómetros estimados.','Consulta el progreso de cada insignia.','Elige un alias si quieres aparecer en la clasificación.'],cuenta,'Entrar para ver mis logros'),
     ]
     tiles=''.join(f'<div class="tile">{icon(k)}{t}</div>' for k,t,*_ in secciones[:4])
@@ -2145,9 +2153,12 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     render(f"""<div class="fbx">{bar}
     <div class="cover"><div><div class="tag">{fb_cifra()}</div>
     <h1>{titulo}</h1><p>{descripcion}</p>
-    <div class="actions"><a class="cta" href="{apk}" download>{icon('down')} Descargar para Android</a>
-    <a class="web" href="{catalogo}" target="_self">Ver rutas →</a></div>
-    <a class="minor" href="{proponer}" target="_blank" rel="noopener noreferrer">Compartir mi ruta ↗</a></div>
+    <div class="actions"><a class="cta" href="{catalogo}" target="_self">Ver rutas gratis →</a>
+    <a class="web" href="{apk}" download>{icon('down')} App Android</a></div>
+    <a class="minor" href="{cuenta}" target="_blank" rel="noopener noreferrer">Crear mi cuenta gratis ↗</a>
+    <span aria-hidden="true"> · </span>
+    <a class="minor" href="{proponer}" target="_blank" rel="noopener noreferrer">Compartir mi ruta ↗</a>
+    <div class="trust"><span>✓ Gratis</span><span>✓ Rutas con GPX</span><span>✓ Quedadas</span><span>✓ Toda España</span></div></div>
     <div class="phone" aria-hidden="true"><div class="notch"></div><div class="screen">
     <img class="photo" src="{foto}" alt=""><div class="mini">FAMILY BIKE</div><div class="tiles">{tiles}</div>
     </div></div></div><nav class="pills" aria-label="Guía de Family Bike">{pills}</nav></div>""")
@@ -2157,7 +2168,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
         partes=[]
         for k,t,h,desc,pasos,href,accion in secciones:
             lis=''.join('<li>'+paso+'</li>' for paso in pasos)
-            target='_blank' if k=='quedadas' or href==cuenta else '_self'
+            target='_blank' if href==cuenta else '_self'
             partes.append(f'<section class="card" id="guia-{k}"><div class="icon">{t}{icon(k)}</div><h3>{h}</h3><p>{desc}</p><ol>{lis}</ol><a class="minor" href="{href}" target="{target}" rel="noopener">{accion} →</a></section>')
         render('<div class="fbx"><div class="intro"><div class="tag">Guía de uso</div><h2>De la pantalla a la carretera</h2></div><div class="grid">'+''.join(partes)+'</div></div>')
     return cards
@@ -2167,7 +2178,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
 def fb_puerta(url):
     if st.session_state.get('fb26_ref'):
         st.caption('Te han invitado a Family Bike. Tu primera alta contará para quien te invitó.')
-    if st.button('UNIRME GRATIS CON GOOGLE',type='primary',use_container_width=True,key='fb26join'):
+    if st.button('Crear mi cuenta gratis con Google →',type='primary',use_container_width=True,key='fb26join'):
         st.session_state.fb26_join=True
         try:
             c=fb_srv()
@@ -2175,9 +2186,9 @@ def fb_puerta(url):
         except Exception as e:fb_log(e)
     if st.session_state.get('fb26_join'):
         with st.container(border=True):
-            st.write('Guarda rutas, comparte tu pegatina y descarga los GPX disponibles.')
+            st.write('En menos de un minuto: guarda rutas, apúntate a quedadas y descarga los GPX.')
             st.link_button('Continuar con Google →',url,type='primary',use_container_width=True)
-    st.caption('Registro gratuito · Avisos opcionales · Clasificación voluntaria')
+    st.caption('✓ Gratis para siempre · Sin tarjeta · Avisos solo si tú quieres')
 
 def fb_preparar(uid):
     try:
@@ -3095,7 +3106,7 @@ def mostrar_catalogo_publico(clave_elegida, error_google, url_acceso):
                     )
                 else:
                     st.button(
-                        "Usar ruta",
+                        "Ver esta ruta →",
                         key=f"fb_usar_{clave}",
                         use_container_width=True,
                         on_click=st.session_state.__setitem__,
@@ -3629,8 +3640,39 @@ def fb_mi_cabecera(nombre,seccion):
 .stApp:has(.mi26-brand) .st-key-mi26links [data-testid="stLinkButton"] a{background:#171c22!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 .stApp:has(.mi26-brand) .st-key-mi26admin .stButton button{background:transparent!important;border:1px dashed #46505e!important}
 .stApp:has(.mi26-brand) .footer{border-top:1px solid #303741!important;background:transparent!important;color:#99a6b5!important;-webkit-text-fill-color:#99a6b5!important;font-size:12px!important}
+.stApp:has(.mi26-brand){scroll-behavior:smooth}
+.stApp:has(.mi26-brand) ::selection{background:#ffd400;color:#101010}
+.stApp:has(.mi26-brand) [data-testid="stMainBlockContainer"]{padding-bottom:118px!important}
+.stApp:has(.mi26-brand) :is(.stButton button,.stLinkButton a,.stDownloadButton button,.stFormSubmitButton button){transition:background .15s ease,border-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.stApp:has(.mi26-brand) :is(.stButton button,.stLinkButton a,.stDownloadButton button):hover{transform:translateY(-1px)}
+.stApp:has(.mi26-brand) :is([data-testid="stVerticalBlockBorderWrapper"],[data-testid="stExpander"]){box-shadow:0 10px 28px #0005}
+.stApp:has(.mi26-brand) [data-testid="stExpander"] summary{min-height:52px;font-weight:750}
+.stApp:has(.mi26-brand) :is([data-baseweb="select"]>div,[data-baseweb="input"],textarea):focus-within{border-color:#ffd400!important;box-shadow:0 0 0 3px #ffd40033!important}
+.stApp:has(.mi26-brand) [data-testid="stTabs"] [role="tablist"]{gap:6px;background:#14181e;border:1px solid #303741;border-radius:16px;padding:6px}
+.stApp:has(.mi26-brand) [data-testid="stTabs"] [role="tab"]{border-radius:11px;padding:9px 14px;font-weight:750}
+.stApp:has(.mi26-brand) [data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:#ffd400;color:#101010!important;-webkit-text-fill-color:#101010!important}
+.stApp:has(.mi26-brand) [data-testid="stMetric"]{background:#151a20;border:1px solid #303741;border-radius:16px;padding:14px 16px}
+.stApp:has(.mi26-brand) :is([data-testid="stAlert"],[data-testid="stNotification"]){border-radius:14px!important}
+.stApp:has(.mi26-brand) :is(img,iframe){border-radius:14px}
+.mi26-chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.mi26-chips span{border:1px solid #ffffff2e;background:#0c0e11b8;border-radius:30px;padding:6px 12px;font:700 13px system-ui;color:#e8edf3!important;-webkit-text-fill-color:#e8edf3!important}
+.mi26-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 6px}
+.mi26-step{background:#151a20;border:1px solid #303741;border-radius:16px;padding:14px 16px;font:600 14px/1.4 system-ui;color:#c7d0db!important;-webkit-text-fill-color:#c7d0db!important}
+.mi26-step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffd400;color:#101010!important;-webkit-text-fill-color:#101010!important;font-size:14px;margin-bottom:8px}
+.mi26-step strong{display:block;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:15px;margin-bottom:2px}
+.stApp .st-key-fb_bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:1000;width:min(700px,calc(100vw - 20px));background:rgba(17,20,25,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #3a424e;border-radius:20px;padding:8px;box-shadow:0 18px 44px #000b}
+.stApp .st-key-fb_bottomnav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:6px!important}
+.stApp .st-key-fb_bottomnav [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
+.stApp .st-key-fb_bottomnav button{min-height:54px!important;border-radius:14px!important;background:transparent!important;border:0!important;color:#c7d0db!important;-webkit-text-fill-color:#c7d0db!important;padding:6px 2px!important;box-shadow:none!important}
+.stApp .st-key-fb_bottomnav button p{font-size:12px!important;font-weight:750!important;line-height:1.2!important;white-space:normal!important}
+.stApp .st-key-fb_bottomnav button:hover{background:#232a33!important;transform:none!important}
+.stApp .st-key-fb_bottomnav button[kind="primary"]{background:#ffd400!important;color:#101010!important;-webkit-text-fill-color:#101010!important}
+.stApp .st-key-fb_bottomnav button[kind="primary"] p{color:#101010!important;-webkit-text-fill-color:#101010!important}
 @media(max-width:760px){
-.stApp:has(.mi26-brand) [data-testid="stMainBlockContainer"]{padding:1rem .9rem 2rem!important}
+.stApp:has(.mi26-brand) [data-testid="stMainBlockContainer"]{padding:1rem .9rem 118px!important}
+.mi26-steps{grid-template-columns:1fr}
+.stApp .st-key-fb_bottomnav button p{font-size:11px!important}
+.stApp .st-key-fb_bottomnav button{min-height:50px!important}
 .stApp .st-key-mi26nav [data-testid="stHorizontalBlock"],.stApp .st-key-mi26hero [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:7px!important;align-items:center!important}
 .stApp .st-key-mi26nav [data-testid="stColumn"],.stApp .st-key-mi26hero [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important}
 .mi26-brand strong{display:none}.mi26-brand img{width:min(95px,25vw);height:44px}
@@ -3660,6 +3702,12 @@ def fb_mi_cabecera(nombre,seccion):
             if st.button("Cerrar sesión",key="mi26salir",use_container_width=True):
                 cerrar_sesion()
                 st.rerun()
+    destinos=[("menu","🏠 Inicio"),("rutas","🛣️ Rutas"),("quedadas","📅 Quedadas"),("grupos","🏷️ Pegatinas"),("mis_rutas","⭐ Mis rutas")]
+    with st.container(key="fb_bottomnav"):
+        for col,(destino,etiqueta) in zip(st.columns(5,gap="small"),destinos):
+            if col.button(etiqueta,key="fb_nav_"+destino,type="primary" if seccion==destino else "secondary",use_container_width=True):
+                if seccion!=destino:
+                    fb_mi_ir(destino)
 
 
 def fb_mi_inicio(nombre,admin):
@@ -3667,32 +3715,37 @@ def fb_mi_inicio(nombre,admin):
     alias=str(nombre or "").strip().split("@")[0][:28]
     saludo="Hola, "+_html.escape(alias) if alias else "Family Bike"
     with st.container(key="mi26hero"):
-        st.markdown(f'<div class="mi26-label">{saludo}</div><div class="mi26-head" role="heading" aria-level="1">¿Dónde vamos<br><em>hoy?</em></div><div class="mi26-intro">Descubre una ruta para tu próxima salida o comparte tu recorrido favorito.</div>',unsafe_allow_html=True)
+        st.markdown(f'<div class="mi26-label">{saludo}</div><div class="mi26-head" role="heading" aria-level="1">¿Dónde vamos<br><em>hoy?</em></div><div class="mi26-intro">Elige una ruta, apúntate a una quedada y sal a rodar. Así de fácil.</div><div class="mi26-chips"><span>✓ Rutas gratis</span><span>✓ GPX</span><span>✓ Quedadas</span><span>✓ Toda España</span></div>',unsafe_allow_html=True)
         iz,de=st.columns(2,gap="small")
         if iz.button("Explorar rutas →",key="home_rutas",type="primary",use_container_width=True):
             fb_mi_ir("rutas")
-        if de.button("Subir mi ruta",key="home_subir",use_container_width=True):
-            st.session_state["abrir_propuesta_ruta"]=True
-            fb_mi_ir("rutas")
+        if de.button("Ver quedadas",key="home_quedadas_hero",use_container_width=True):
+            fb_mi_ir("quedadas")
+    st.markdown('<div class="mi26-steps"><div class="mi26-step"><b>1</b><strong>Elige una ruta</strong>Busca por provincia o kilómetros.</div><div class="mi26-step"><b>2</b><strong>Guárdala o apúntate</strong>Favorita, pendiente o quedada.</div><div class="mi26-step"><b>3</b><strong>Sal a rodar</strong>Google Maps o GPX en tu móvil.</div></div>',unsafe_allow_html=True)
     st.markdown('<div class="mi26-section" role="heading" aria-level="2">Tu espacio motero</div>',unsafe_allow_html=True)
     tarjetas=[
         ("Mis rutas y logros","Tus favoritas, recorridos completados e insignias.","Ver mis rutas →","mis_rutas","home_listas26","M6 4h12v17l-6-4-6 4z M9 9h6"),
         ("Muro de pegatinas","Descubre los grupos moteros y añade tu pegatina.","Abrir el muro →","grupos","home_muro26","M4 3h16v10l-7 8H4z M13 21v-8h7 M8 8h8"),
-        ("Quedadas moteras","Consulta las próximas salidas en nuestro grupo de Facebook.","Ver quedadas ↗","https://www.facebook.com/groups/1646146103973952/","home_quedadas","M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"),
-        ("Ventajas","Consulta las ofertas de los negocios colaboradores.","Ver ventajas →","ventajas","home_vent26","M3 3h10l9 9-10 10-9-9z M8 8h.1 M9 15l6-6")
+        ("Quedadas moteras","Apúntate a la próxima salida o crea la tuya.","Ver quedadas →","quedadas","home_quedadas","M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"),
+        ("Ventajas","Ofertas de los negocios colaboradores.","Ver ventajas →","ventajas","home_vent26","M3 3h10l9 9-10 10-9-9z M8 8h.1 M9 15l6-6"),
+        ("Subir mi ruta","Comparte tu recorrido favorito con la comunidad.","Subir ruta →","rutas","home_subir","M12 16V4 M6 10l6-6 6 6 M4 20h16"),
+        ("Colaboradores","¿Tienes un negocio motero? Date a conocer.","Ver colaboradores →","colaboradores","home_colab","M4 21V8l8-5 8 5v13 M9 21v-6h6v6")
     ]
     with st.container(key="mi26grid"):
-        for i in (0,2):
+        for i in (0,2,4):
             for col,(titulo,detalle,accion,destino,clave,icono) in zip(st.columns(2,gap="small"),tarjetas[i:i+2]):
                 with col,st.container(key="mi26box_"+clave):
                     st.markdown(f'<div class="mi26-card"><div class="mi26-symbol"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffd400" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{icono}"/></svg></div><div><div class="mi26-title">{titulo}</div><div class="mi26-copy">{detalle}</div></div></div>',unsafe_allow_html=True)
                     if destino.startswith("https://"):
                         st.link_button(accion,destino,use_container_width=True)
                     elif st.button(accion,key=clave,use_container_width=True):
+                        if clave=="home_subir":
+                            st.session_state["abrir_propuesta_ruta"]=True
                         fb_mi_ir(destino)
     with st.container(key="mi26links"):
-        st.markdown('<div class="mi26-section" role="heading" aria-level="2">Aplicación</div>',unsafe_allow_html=True)
-        st.link_button("Family Bike · Android ↓",FAMILYBIKE_APK_URL,use_container_width=True)
+        st.markdown('<div class="mi26-section" role="heading" aria-level="2">Llévala en el móvil</div>',unsafe_allow_html=True)
+        st.caption("Descarga la app de Android y ten tus rutas y quedadas siempre a mano.")
+        st.link_button("Descargar Family Bike para Android ↓",FAMILYBIKE_APK_URL,use_container_width=True)
     if admin:
         with st.container(key="mi26admin"):
             if st.button("Administración de Family Bike →",key="home_admin",use_container_width=True):
@@ -3707,7 +3760,7 @@ if st.session_state["seccion_activa"]!="administracion":
 # =========================================================
 
 if st.session_state.get("seccion_activa") == "perfil":
-    st.markdown("## 👤 EDITAR MI PERFIL")
+    st.markdown("## Mi perfil")
     panel_preferencia_email(usuario_id, perfil=True)
     if st.button("Mis rutas, insignias e invitaciones",key="fb26perfil"):
         st.session_state.seccion_activa="mis_rutas"
@@ -4098,7 +4151,7 @@ if cliente26 is not None:
 if st.session_state["seccion_activa"] == "rutas":
 
     st.markdown(
-        '<div class="section-title">EXPLORA LAS RUTAS</div>',
+        '<div class="section-title">Explora las rutas</div>',
         unsafe_allow_html=True
     )
 
@@ -4270,8 +4323,9 @@ if st.session_state["seccion_activa"] == "rutas":
                     and url_original.startswith(("https://", "http://"))
                 ):
                     st.link_button(
-                        "VER RECORRIDO ↗",
+                        "Abrir en Google Maps ↗",
                         url_original,
+                        type="primary",
                         use_container_width=True
                     )
 
@@ -4287,7 +4341,7 @@ if st.session_state["seccion_activa"] == "rutas":
 if st.session_state["seccion_activa"] == "quedadas":
 
     st.markdown(
-        '<div class="section-title">QUEDADAS MOTERAS</div>',
+        '<div class="section-title">Quedadas moteras</div>',
         unsafe_allow_html=True
     )
 
