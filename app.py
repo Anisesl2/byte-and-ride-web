@@ -3292,7 +3292,7 @@ def mostrar_legal_familybike():
 **Actividad de la comunidad.** Guardamos tus listas de rutas para tu cuenta. Los kilómetros son estimaciones. Tu alias y el total de rutas solo se mostrarán en el ranking si eliges participar. Al usar una invitación en el registro relacionamos el alta con quien te invitó para conceder insignias. Contabilizamos visitas y clics mediante un identificador de sesión aleatorio. Las coordenadas de búsqueda se usan para filtrar y no se guardan en tu perfil. Los avisos voluntarios pueden incluir la ruta semanal.
 
 
-**Proveedores.** Google interviene en la autenticación; Supabase en la gestión de cuentas, datos y archivos; Streamlit en la prestación de la web y Resend en el envío de correos. Los enlaces externos, como mapas, Facebook e Intermoto, pueden implicar tratamientos propios de sus titulares. La información sobre ubicaciones de tratamiento, garantías de transferencias internacionales y destinatarios adicionales debe completarse tras verificar la configuración y contratos de los proveedores.
+**Proveedores.** Google interviene en la autenticación; Supabase en la gestión de cuentas, datos y archivos; Streamlit en la prestación de la web y Resend en el envío de correos. Los enlaces externos, como mapas y Facebook, pueden implicar tratamientos propios de sus titulares. La información sobre ubicaciones de tratamiento, garantías de transferencias internacionales y destinatarios adicionales debe completarse tras verificar la configuración y contratos de los proveedores.
 
 **Conservación.** Los datos de cuenta se conservan mientras sea necesaria para prestar el servicio; tras la baja se eliminarán o anonimizarán salvo obligaciones legales o necesidad justificada de conservarlos para reclamaciones. Los contenidos públicos se revisarán al tramitar la baja.
 
@@ -3592,11 +3592,8 @@ def fb_mi_inicio(nombre,admin):
                     elif st.button(accion,key=clave,use_container_width=True):
                         fb_mi_ir(destino)
     with st.container(key="mi26links"):
-        st.markdown('<div class="mi26-section" role="heading" aria-level="2">Noticias y aplicaciones</div>',unsafe_allow_html=True)
-        a,b,c=st.columns(3,gap="small")
-        a.link_button("Noticias de MotoGP ↗","https://motomundo.net/category/motogp/",use_container_width=True)
-        b.link_button("Intermoto ↗","https://intermoto.app/invite?cod=WGtVbxcDoB",use_container_width=True)
-        c.link_button("Family Bike · Android ↓",FAMILYBIKE_APK_URL,use_container_width=True)
+        st.markdown('<div class="mi26-section" role="heading" aria-level="2">Aplicación</div>',unsafe_allow_html=True)
+        st.link_button("Family Bike · Android ↓",FAMILYBIKE_APK_URL,use_container_width=True)
     if admin:
         with st.container(key="mi26admin"):
             if st.button("Administración de Family Bike →",key="home_admin",use_container_width=True):
