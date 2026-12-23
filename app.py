@@ -2718,7 +2718,7 @@ def mostrar_arbol_navidad_pegatinas():
             '<div class="fb-xmas-row fb-xmas-row-5">'
             + "".join(tarjetas[indice:]) + "</div>"
         )
-    st.markdown("""<style>
+    arbol_html = """<style>
     .fb-xmas-tree{position:relative;max-width:760px;margin:18px auto 8px;padding:10px 10px 0;text-align:center;border:1px solid #49433e;border-radius:16px;background:radial-gradient(circle at 50% 0%,#26351f 0,#10130d 55%,#070907 100%);box-shadow:inset 0 0 45px #000a;overflow:hidden}
     .fb-xmas-star{font-size:44px;line-height:1.1;filter:drop-shadow(0 0 12px rgba(255,212,0,.95))}
     .fb-xmas-title{color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800;font-size:clamp(17px,2.6vw,22px);margin:2px 0 4px}
@@ -2741,7 +2741,12 @@ def mostrar_arbol_navidad_pegatinas():
     <div class="fb-xmas-subtitle">Nuestras pegatinas decoran el árbol. ¡Feliz Navidad, moteros!</div>
     """ + "".join(filas) + """
     <div class="fb-xmas-trunk"></div><div class="fb-xmas-ground"></div>
-    </div>""", unsafe_allow_html=True)
+    </div>"""
+    # Sin sangría: si el HTML va indentado, Streamlit lo pinta como bloque de código.
+    st.markdown(
+        "".join(linea.strip() for linea in arbol_html.splitlines()),
+        unsafe_allow_html=True,
+    )
 
 
 
