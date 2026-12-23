@@ -2684,7 +2684,21 @@ def mostrar_arbol_navidad_pegatinas():
     Para quitarlo después de Reyes, borrar esta función y sus dos llamadas.
     """
     try:
-        entradas = cargar_mural_publico(None, 0, 12)[:12]
+        # Todas las pegatinas del muro, página a página (tope de seguridad: 300).
+        entradas = []
+        vistos = set()
+        pagina = 0
+        while len(entradas) < 300:
+            lote = cargar_mural_publico(None, pagina, 50)
+            nuevos = [e for e in lote if str(e.get("id")) not in vistos]
+            if not nuevos:
+                break
+            entradas.extend(nuevos)
+            vistos.update(str(e.get("id")) for e in nuevos)
+            if len(lote) < 50:
+                break
+            pagina += 1
+        entradas = entradas[:300]
     except Exception:
         return
     if not entradas:
@@ -2701,27 +2715,29 @@ def mostrar_arbol_navidad_pegatinas():
             f'<div class="fb-xmas-bauble">{foto}'
             f'<span class="fb-xmas-name">{nombre}</span></div>'
         )
-    reparto = [1, 2, 3, 3, 3]
+    # Filas cada vez más anchas: 1, 2, 3, 4... pegatinas, hasta colocarlas todas.
+    reparto = []
+    restantes = len(tarjetas)
+    cantidad = 1
+    while restantes > 0:
+        reparto.append(min(cantidad, restantes))
+        restantes -= reparto[-1]
+        cantidad += 1
+    total_filas = len(reparto)
     filas = []
     indice = 0
     for numero_fila, cantidad in enumerate(reparto):
-        if indice >= len(tarjetas):
-            break
         fila = tarjetas[indice:indice + cantidad]
         indice += len(fila)
+        ancho = 30 + round(68 * (numero_fila + 1) / max(total_filas, 1))
         filas.append(
-            f'<div class="fb-xmas-row fb-xmas-row-{numero_fila + 1}">'
+            f'<div class="fb-xmas-row" style="width:min({ancho}%,{300 + numero_fila * 140}px)">'
             + "".join(fila) + "</div>"
         )
-    if indice < len(tarjetas):
-        filas.append(
-            '<div class="fb-xmas-row fb-xmas-row-5">'
-            + "".join(tarjetas[indice:]) + "</div>"
-        )
     arbol_html = """<style>
-    .fb-xmas-tree{position:relative;max-width:760px;margin:18px auto 8px;padding:10px 10px 0;text-align:center;border:1px solid #49433e;border-radius:16px;background:radial-gradient(circle at 50% 0%,#26351f 0,#10130d 55%,#070907 100%);box-shadow:inset 0 0 45px #000a;overflow:hidden}
-    .fb-xmas-star{font-size:44px;line-height:1.1;filter:drop-shadow(0 0 12px rgba(255,212,0,.95))}
-    .fb-xmas-title{color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800;font-size:clamp(17px,2.6vw,22px);margin:2px 0 4px}
+    .fb-xmas-tree{position:relative;max-width:1040px;margin:18px auto 8px;padding:10px 10px 0;text-align:center;border:1px solid #49433e;border-radius:16px;background:radial-gradient(circle at 50% 0%,#26351f 0,#10130d 55%,#070907 100%);box-shadow:inset 0 0 45px #000a;overflow:hidden}
+    .fb-xmas-star{font-size:56px;line-height:1.1;filter:drop-shadow(0 0 12px rgba(255,212,0,.95))}
+    .fb-xmas-title{color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800;font-size:clamp(20px,3.2vw,28px);margin:2px 0 4px}
     .fb-xmas-subtitle{color:#f0f1e9!important;-webkit-text-fill-color:#f0f1e9!important;font-size:14px;margin:0 0 10px}
     .fb-xmas-row{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:clamp(6px,2vw,18px);margin:0 auto;padding:12px 8px 8px;background:radial-gradient(circle at 18% 30%,#ff3b30 0 4px,transparent 5px),radial-gradient(circle at 82% 35%,#ffd400 0 4px,transparent 5px),radial-gradient(circle at 50% 78%,#4da3ff 0 4px,transparent 5px),linear-gradient(180deg,#1e6b34,#0f4423);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
     .fb-xmas-row-1{width:min(34%,240px)}
@@ -2730,8 +2746,8 @@ def mostrar_arbol_navidad_pegatinas():
     .fb-xmas-row-4{width:min(86%,640px);margin-top:-4px}
     .fb-xmas-row-5{width:min(98%,730px);margin-top:-4px}
     .fb-xmas-bauble{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}
-    .fb-xmas-bauble img{width:clamp(48px,11vw,82px);aspect-ratio:1;object-fit:contain;background:rgba(255,255,255,.94);border:3px solid #ffd400;border-radius:50%;padding:5px;box-sizing:border-box;box-shadow:0 5px 10px rgba(0,0,0,.55),0 0 12px rgba(255,212,0,.35)}
-    .fb-xmas-name{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:11px;line-height:1.2;text-align:center;overflow-wrap:anywhere;max-width:96px;text-shadow:0 1px 3px #000}
+    .fb-xmas-bauble img{width:clamp(56px,13vw,104px);aspect-ratio:1;object-fit:contain;background:rgba(255,255,255,.94);border:3px solid #ffd400;border-radius:50%;padding:5px;box-sizing:border-box;box-shadow:0 5px 10px rgba(0,0,0,.55),0 0 12px rgba(255,212,0,.35)}
+    .fb-xmas-name{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:12px;line-height:1.2;text-align:center;overflow-wrap:anywhere;max-width:118px;text-shadow:0 1px 3px #000}
     .fb-xmas-trunk{width:74px;height:42px;margin:0 auto;background:linear-gradient(180deg,#7a4a21,#4c2c12);border-radius:0 0 8px 8px}
     .fb-xmas-ground{height:14px;margin:0 -10px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,.15) 70%,transparent)}
     @media(max-width:480px){.fb-xmas-row{gap:5px;padding:10px 4px 6px}.fb-xmas-bauble img{width:clamp(42px,14vw,62px);border-width:2px;padding:3px}.fb-xmas-name{font-size:9px;max-width:64px}.fb-xmas-star{font-size:34px}}
