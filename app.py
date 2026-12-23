@@ -3529,14 +3529,13 @@ if not autenticado:
     guia26=fb_guia26(titulo_portada,textos["descripcion"],enlaces["foto"],url_acceso_google,url_proponer_ruta,sufijo26,bool(clave_compartida or st.query_params.get("catalogo")=="1"))
 
     if not clave_compartida and st.query_params.get("catalogo")!="1":
+        mostrar_arbol_navidad_pegatinas()
         fb_puerta(url_acceso_google)
     st.markdown(' <small>Al acceder con Google, Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. <a href="#fb-informacion-legal">Privacidad y derechos</a>.</small>', unsafe_allow_html=True)
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
         if guia26:guia26()
-        mostrar_arbol_navidad_pegatinas()
-        mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
         with st.container(key="fb_catalogo_publico"):
@@ -3787,6 +3786,7 @@ def fb_mi_inicio(nombre,admin):
     import html as _html
     alias=str(nombre or "").strip().split("@")[0][:28]
     saludo="Hola, "+_html.escape(alias) if alias else "Family Bike"
+    mostrar_arbol_navidad_pegatinas()
     with st.container(key="mi26hero"):
         st.markdown(f'<div class="mi26-label">{saludo}</div><div class="mi26-head" role="heading" aria-level="1">¿Dónde vamos<br><em>hoy?</em></div><div class="mi26-intro">Elige una ruta, apúntate a una quedada y sal a rodar. Así de fácil.</div><div class="mi26-chips"><span>✓ Rutas gratis</span><span>✓ GPX</span><span>✓ Quedadas</span><span>✓ Toda España</span></div>',unsafe_allow_html=True)
         iz,de=st.columns(2,gap="small")
@@ -3795,7 +3795,6 @@ def fb_mi_inicio(nombre,admin):
         if de.button("Ver quedadas",key="home_quedadas_hero",use_container_width=True):
             fb_mi_ir("quedadas")
     st.markdown('<div class="mi26-steps"><div class="mi26-step"><b>1</b><strong>Elige una ruta</strong>Busca por provincia o kilómetros.</div><div class="mi26-step"><b>2</b><strong>Guárdala o apúntate</strong>Favorita, pendiente o quedada.</div><div class="mi26-step"><b>3</b><strong>Sal a rodar</strong>Google Maps o GPX en tu móvil.</div></div>',unsafe_allow_html=True)
-    mostrar_arbol_navidad_pegatinas()
     st.markdown('<div class="mi26-section" role="heading" aria-level="2">Tu espacio motero</div>',unsafe_allow_html=True)
     tarjetas=[
         ("Mis rutas y logros","Tus favoritas, recorridos completados e insignias.","Ver mis rutas →","mis_rutas","home_listas26","M6 4h12v17l-6-4-6 4z M9 9h6"),
