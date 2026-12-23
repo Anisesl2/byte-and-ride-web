@@ -344,6 +344,89 @@ LOGO_URL = 'data:image/webp;base64,UklGRhJVAABXRUJQVlA4WAoAAAAQAAAAKwEAzQAAQUxQS
 
 
 # =========================================================
+# TOQUE NAVIDEÑO TEMPORAL (solo presentación, sin tocar funciones)
+# Para quitarlo después de Reyes: borrar este bloque completo.
+# =========================================================
+st.markdown("""
+<style>
+/* Guirnalda de luces navideñas en la parte superior */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 14px;
+    z-index: 999999;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 10px 7px, #ff3b30 0 5px, transparent 6px),
+        radial-gradient(circle at 50px 7px, #ffd400 0 5px, transparent 6px),
+        radial-gradient(circle at 90px 7px, #2ecc71 0 5px, transparent 6px),
+        radial-gradient(circle at 130px 7px, #4da3ff 0 5px, transparent 6px);
+    background-size: 160px 14px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 0 6px rgba(255,212,0,.85));
+    animation: fb-luces-navidad 1.6s ease-in-out infinite alternate;
+}
+@keyframes fb-luces-navidad {
+    from { opacity: .55; }
+    to   { opacity: 1; }
+}
+
+/* Nieve suave cayendo sobre toda la página */
+.stApp::after {
+    content: "❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅";
+    position: fixed;
+    top: -40px; left: 0; right: 0;
+    z-index: 999998;
+    pointer-events: none;
+    text-align: center;
+    font-size: 20px;
+    letter-spacing: 42px;
+    color: rgba(255,255,255,.75) !important;
+    -webkit-text-fill-color: rgba(255,255,255,.75) !important;
+    text-shadow: 0 0 8px rgba(255,255,255,.8);
+    animation: fb-nieve-navidad 14s linear infinite;
+}
+@keyframes fb-nieve-navidad {
+    from { transform: translateY(-40px); }
+    to   { transform: translateY(110vh); }
+}
+
+/* Portada y tarjetas con borde festivo rojo/verde y brillo dorado */
+.fb-home-hero, .hero {
+    border: 2px solid #c0392b !important;
+    box-shadow: 0 0 0 2px rgba(46,204,113,.55), 0 0 26px rgba(255,212,0,.35) !important;
+}
+.fb-home-content { position: relative !important; }
+.fb-home-content::after {
+    content: "🎅";
+    position: absolute;
+    top: 6px; right: 14px;
+    font-size: clamp(38px, 6vw, 64px);
+    transform: rotate(14deg);
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.7));
+    pointer-events: none;
+}
+.fb-home-tagline::after {
+    content: "  🎄 Feliz Navidad, motero 🎄";
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Botones con toque navideño al pasar por encima */
+.stButton button:hover, .stLinkButton a:hover {
+    border-color: #2ecc71 !important;
+    box-shadow: 0 0 16px rgba(46,204,113,.45), 0 0 10px rgba(255,59,48,.35) !important;
+}
+
+/* Respeto a quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+    body::before, .stApp::after { animation: none !important; }
+}
+</style>
+""", unsafe_allow_html=True)
+
+# =========================================================
 # DISEÑO FAMILY BIKE: NEGRO Y AMARILLO
 # =========================================================
 
