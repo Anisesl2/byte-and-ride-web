@@ -862,14 +862,45 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 
-# Botón flotante de WhatsApp (tipo chat) para unirse al grupo de Family Bike
+# Botón flotante de WhatsApp abajo a la izquierda, con burbuja de chat
+# que anima a unirse al grupo de Family Bike
 st.markdown(
-    '<a class="fb-whatsapp-grupo" style="position:fixed;right:18px;bottom:22px;z-index:1002;display:flex;align-items:center;gap:9px;background:#25d366;color:#fff;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none" href="https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7" '
-    'target="_blank" rel="noopener" aria-label="Únete al grupo de WhatsApp de Family Bike">'
-    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>'
-    '<span>Únete al grupo</span></a>',
+    """
+<style>
+.fb-wa-chat{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));z-index:1002;display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-family:inherit}
+.fb-wa-burbuja{max-width:270px;background:#fff;color:#111;border-radius:16px 16px 16px 4px;padding:12px 14px;box-shadow:0 8px 24px #0006;font-size:15px;line-height:1.35;opacity:0;transform:translateY(10px) scale(.96);transform-origin:bottom left;animation:fbWaEntra .45s ease 1.2s forwards}
+.fb-wa-burbuja b{color:#128c4a}
+.fb-wa-burbuja .fb-wa-nombre{font-size:12px;font-weight:800;color:#128c4a;margin-bottom:3px}
+.fb-wa-burbuja a{color:#128c4a;font-weight:800;text-decoration:none}
+.fb-wa-puntos{display:inline-flex;gap:4px;vertical-align:middle}
+.fb-wa-puntos i{width:7px;height:7px;border-radius:50%;background:#9aa3ab;animation:fbWaPunto 1s infinite}
+.fb-wa-puntos i:nth-child(2){animation-delay:.15s}
+.fb-wa-puntos i:nth-child(3){animation-delay:.3s}
+@keyframes fbWaEntra{to{opacity:1;transform:none}}
+@keyframes fbWaPunto{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.fb-wa-boton{display:flex;align-items:center;gap:9px;background:#25d366;color:#fff!important;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none;animation:fbWaLatido 2.4s ease-in-out 2s infinite}
+.fb-wa-boton:hover{background:#1eb85a}
+.fb-wa-boton svg{width:26px;height:26px;flex:none}
+@keyframes fbWaLatido{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.fb-wa-burbuja,.fb-wa-boton,.fb-wa-puntos i{animation:none}.fb-wa-burbuja{opacity:1;transform:none}}
+</style>
+<div class="fb-wa-chat">
+  <div class="fb-wa-burbuja" role="status">
+    <div class="fb-wa-nombre">Family Bike</div>
+    ¡Hola, motero! 👋 ¿Te vienes a la próxima quedada? Únete a nuestro
+    <a href="https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7" target="_blank" rel="noopener">grupo de WhatsApp</a>
+    y no te pierdas ninguna ruta 🏍️
+    <span class="fb-wa-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+  <a class="fb-wa-boton" href="https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7" target="_blank" rel="noopener" aria-label="Únete al grupo de WhatsApp de Family Bike">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
+    <span>Únete al grupo</span>
+  </a>
+</div>
+""",
     unsafe_allow_html=True,
 )
+
 
 
 # =========================================================
