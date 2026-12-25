@@ -862,6 +862,15 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 
+# Botón flotante de WhatsApp (tipo chat) para unirse al grupo de Family Bike
+st.markdown(
+    '<a class="fb-whatsapp-grupo" style="position:fixed;right:18px;bottom:22px;z-index:1002;display:flex;align-items:center;gap:9px;background:#25d366;color:#fff;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none" href="https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7" '
+    'target="_blank" rel="noopener" aria-label="Únete al grupo de WhatsApp de Family Bike">'
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>'
+    '<span>Únete al grupo</span></a>',
+    unsafe_allow_html=True,
+)
+
 
 # =========================================================
 # FUNCIONES GENERALES
@@ -3051,6 +3060,9 @@ st.markdown("""
 .fb-whatsapp-comunidad:hover {background: #06643a}
 .fb-whatsapp-comunidad:focus-visible {outline: 3px solid #fff; outline-offset: 4px}
 .fb-whatsapp-comunidad svg {width: 29px; height: 29px}
+.fb-whatsapp-grupo {position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:1002;display:flex;align-items:center;gap:9px;background:#25d366;color:#fff!important;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none}
+.fb-whatsapp-grupo:hover{background:#1eb85a}
+.fb-whatsapp-grupo svg{width:26px;height:26px;flex:none}
 [data-testid="stMainBlockContainer"]:has(.fb-rutas-portada) {
     max-width: 1200px !important;
     padding-inline: clamp(16px, 3.5vw, 46px) !important;
@@ -3225,7 +3237,7 @@ PORTADA_TEXTOS = {
 PORTADA_ENLACES = {
     "foto": ("URL de la imagen de fondo", FOTO_PORTADA_URL),
     "video": ("URL del vídeo MP4", VIDEO_PORTADA_URL),
-    "whatsapp": ("Enlace de invitación a WhatsApp", "https://chat.whatsapp.com/Iw9SHrac2O6CSBCllTUvL6"),
+    "whatsapp": ("Enlace de invitación a WhatsApp", "https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7"),
 }
 PORTADA_VISIBILIDAD = {
     "mostrar_video": "Reproducir el vídeo de fondo",
@@ -3368,7 +3380,8 @@ if not autenticado:
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
         if guia26:guia26()
-        mostrar_mural_publico(pegatina_publica)
+        # Muro de pegatinas retirado de la principal para ganar velocidad;
+        # sigue disponible al abrir una pegatina compartida y en su sección.
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
         with st.container(key="fb_catalogo_publico"):
