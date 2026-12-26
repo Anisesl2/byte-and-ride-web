@@ -862,56 +862,6 @@ hr {
 </style>
 """, unsafe_allow_html=True)
 
-# Botón flotante de WhatsApp abajo a la izquierda, con burbuja de chat
-# negra y amarilla que rota mensajes animando a unirse al grupo
-st.markdown(
-    """
-<style>
-.fb-wa-chat{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));z-index:1002;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.fb-wa-burbuja{position:relative;width:270px;min-height:86px;background:#101010;color:#ffd400;border:1px solid #ffd40066;border-radius:16px 16px 16px 4px;padding:12px 14px;box-shadow:0 8px 24px #0008;font-size:15px;line-height:1.35;opacity:0;transform:translateY(10px) scale(.96);transform-origin:bottom left;animation:fbWaEntra .45s ease 1.2s forwards}
-.fb-wa-nombre{font-size:12px;font-weight:900;letter-spacing:.04em;color:#ffd400;margin-bottom:4px}
-.fb-wa-msg{position:absolute;left:14px;right:14px;top:34px;opacity:0;animation:fbWaRota 16s ease infinite}
-.fb-wa-msg a{color:#ffd400;font-weight:900}
-@keyframes fbWaRota{0%{opacity:0;transform:translateY(6px)}4%{opacity:1;transform:none}21%{opacity:1}25%,100%{opacity:0;transform:translateY(-6px)}}
-.fb-wa-puntos{position:absolute;right:14px;bottom:10px;display:inline-flex;gap:4px}
-.fb-wa-puntos i{width:7px;height:7px;border-radius:50%;background:#ffd400;animation:fbWaPunto 1s infinite}
-.fb-wa-puntos i:nth-child(2){animation-delay:.15s}
-.fb-wa-puntos i:nth-child(3){animation-delay:.3s}
-@keyframes fbWaEntra{to{opacity:1;transform:none}}
-@keyframes fbWaPunto{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
-.fb-wa-boton{display:flex;align-items:center;gap:9px;background:#25d366;color:#fff!important;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none;animation:fbWaLatido 2.4s ease-in-out 2s infinite}
-.fb-wa-boton:hover{background:#1eb85a}
-.fb-wa-boton svg{width:26px;height:26px;flex:none}
-@keyframes fbWaLatido{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-@media (max-width:640px){
-.fb-wa-chat{left:12px;bottom:14px;gap:8px}
-.fb-wa-burbuja{width:min(215px,62vw);min-height:72px;padding:9px 11px;font-size:13px;border-radius:14px 14px 14px 4px}
-.fb-wa-nombre{font-size:10px}
-.fb-wa-msg{left:11px;right:11px;top:28px}
-.fb-wa-boton{font-size:14px;padding:10px 14px;gap:7px}
-.fb-wa-boton svg{width:21px;height:21px}
-}
-@media (prefers-reduced-motion:reduce){.fb-wa-burbuja,.fb-wa-boton,.fb-wa-puntos i,.fb-wa-msg{animation:none}.fb-wa-burbuja{opacity:1;transform:none}.fb-wa-msg{position:static;opacity:1}}
-</style>
-<div class="fb-wa-chat">
-  <div class="fb-wa-burbuja" role="status">
-    <div class="fb-wa-nombre">FAMILY BIKE</div>
-    <span class="fb-wa-msg" style="animation-delay:1.2s">¡Hola, motero! 👋 ¿Te vienes a la próxima quedada?</span>
-    <span class="fb-wa-msg" style="animation-delay:5.2s">🏍️ Rutas, desayunos y buen ambiente cada finde.</span>
-    <span class="fb-wa-msg" style="animation-delay:9.2s">⭐ Ya somos una familia sobre dos ruedas. ¡Faltas tú!</span>
-    <span class="fb-wa-msg" style="animation-delay:13.2s">📍 Entra al grupo y entérate de la próxima salida.</span>
-    <span class="fb-wa-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
-  </div>
-  <a class="fb-wa-boton" href="https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7" target="_blank" rel="noopener" aria-label="Únete al grupo de WhatsApp de Family Bike">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
-    <span>Únete al grupo</span>
-  </a>
-</div>
-""",
-    unsafe_allow_html=True,
-)
-
-
 
 # =========================================================
 # FUNCIONES GENERALES
@@ -3101,9 +3051,6 @@ st.markdown("""
 .fb-whatsapp-comunidad:hover {background: #06643a}
 .fb-whatsapp-comunidad:focus-visible {outline: 3px solid #fff; outline-offset: 4px}
 .fb-whatsapp-comunidad svg {width: 29px; height: 29px}
-.fb-whatsapp-grupo {position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:1002;display:flex;align-items:center;gap:9px;background:#25d366;color:#fff!important;font-weight:800;font-size:16px;padding:13px 18px;border-radius:999px;border:2px solid #ffffffb3;box-shadow:0 6px 20px #0007;text-decoration:none}
-.fb-whatsapp-grupo:hover{background:#1eb85a}
-.fb-whatsapp-grupo svg{width:26px;height:26px;flex:none}
 [data-testid="stMainBlockContainer"]:has(.fb-rutas-portada) {
     max-width: 1200px !important;
     padding-inline: clamp(16px, 3.5vw, 46px) !important;
@@ -3278,7 +3225,7 @@ PORTADA_TEXTOS = {
 PORTADA_ENLACES = {
     "foto": ("URL de la imagen de fondo", FOTO_PORTADA_URL),
     "video": ("URL del vídeo MP4", VIDEO_PORTADA_URL),
-    "whatsapp": ("Enlace de invitación a WhatsApp", "https://chat.whatsapp.com/FDJjZCTBuywF76nCdgLoF7"),
+    "whatsapp": ("Enlace de invitación a WhatsApp", "https://chat.whatsapp.com/Iw9SHrac2O6CSBCllTUvL6"),
 }
 PORTADA_VISIBILIDAD = {
     "mostrar_video": "Reproducir el vídeo de fondo",
@@ -3421,8 +3368,7 @@ if not autenticado:
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
         if guia26:guia26()
-        # Muro de pegatinas retirado de la principal para ganar velocidad;
-        # sigue disponible al abrir una pegatina compartida y en su sección.
+        mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
         with st.container(key="fb_catalogo_publico"):
