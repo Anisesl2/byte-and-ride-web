@@ -2147,16 +2147,6 @@ def fb_invitar(persona,inv):
     st.link_button('Compartir por WhatsApp','https://wa.me/?'+urlencode({'text':'¿Qué ruta hacemos este finde? Únete gratis a Family Bike '+enlace}))
     st.link_button('Compartir en Facebook','https://www.facebook.com/sharer/sharer.php?'+urlencode({'u':enlace}))
 
-def fb_ventajas(c):
-    st.header('Ventajas para miembros')
-    ofertas=fb_tab(c,'ofertas').select('*').eq('activa',True).gte('fin',fb_hoy().isoformat()).order('fin').execute().data
-    if not ofertas:st.info('Aquí aparecerán las ofertas confirmadas de nuestros colaboradores.')
-    for o in ofertas:
-        with st.container(border=True):
-            st.text(o['empresa']);st.text(o['ventaja'])
-            st.caption('Hasta el '+_dt.date.fromisoformat(o['fin']).strftime('%d/%m/%Y'))
-            if fb_seguro(o['enlace']):st.link_button('Consultar condiciones ↗',o['enlace'])
-
 def fb_panel26(uid):
     c=cliente_admin_comunicados(uid)
     desde=(_dt.datetime.now(_dt.timezone.utc)-_dt.timedelta(days=30)).isoformat()
@@ -2195,22 +2185,6 @@ def fb_panel26(uid):
                 else:
                     fb_tab(c,'fichas').upsert(dict(clave=k,provincia=p,tipo=tipo,via=via,nivel=nivel,km=km or None,minutos=m or None,foto=foto)).execute()
                     fb_fichas.clear();fb_distancias.clear();st.success('Ficha guardada.')
-    st.subheader('Ventajas confirmadas')
-    with st.form('oferta26'):
-        emp=st.text_input('Colaborador',max_chars=90).strip()
-        texto=st.text_area('Ventaja y condiciones',max_chars=600).strip()
-        enlace=st.text_input('Enlace HTTPS del colaborador').strip()
-        fin=st.date_input('Válida hasta',value=fb_hoy()+_dt.timedelta(days=30),min_value=fb_hoy())
-        if st.form_submit_button('Publicar ventaja'):
-            if emp and texto and fb_seguro(enlace):
-                fb_tab(c,'ofertas').insert(dict(empresa=emp,ventaja=texto,enlace=enlace,fin=fin.isoformat())).execute()
-                st.rerun()
-            else:st.warning('Completa todos los campos y revisa el enlace.')
-    for o in fb_get(c,'ofertas'):
-        st.text(o['empresa']+' · '+o['ventaja']+' · '+o['fin'])
-        if st.button('Desactivar' if o['activa'] else 'Activar',key='of26'+o['id']):
-            fb_tab(c,'ofertas').update(dict(activa=not o['activa'])).eq('id',o['id']).execute();st.rerun()
-
 def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     apk=html.escape(FAMILYBIKE_APK_URL,quote=True)
     cuenta=html.escape(login,quote=True)
@@ -3647,7 +3621,7 @@ if not usuario_id:
 
 if st.session_state.get("seccion_activa") == "directorio":
     st.session_state["seccion_activa"] = "grupos"
-if st.session_state.get("seccion_activa") in (None, "garaje", "comunidad", "tienda", "canales"):
+if st.session_state.get("seccion_activa") in (None, "garaje", "comunidad", "tienda", "canales", "ventajas", "colaboradores"):
     st.session_state["seccion_activa"] = "menu"
 
 if st.session_state["seccion_activa"] != "perfil":
@@ -3871,12 +3845,10 @@ def fb_mi_inicio(nombre,admin):
         ("Mis rutas y logros","Tus favoritas, recorridos completados e insignias.","Ver mis rutas →","mis_rutas","home_listas26","M6 4h12v17l-6-4-6 4z M9 9h6"),
         ("Muro de pegatinas","Descubre los grupos moteros y añade tu pegatina.","Abrir el muro →","grupos","home_muro26","M4 3h16v10l-7 8H4z M13 21v-8h7 M8 8h8"),
         ("Quedadas moteras","Apúntate a la próxima salida o crea la tuya.","Ver quedadas →","quedadas","home_quedadas","M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"),
-        ("Ventajas","Ofertas de los negocios colaboradores.","Ver ventajas →","ventajas","home_vent26","M3 3h10l9 9-10 10-9-9z M8 8h.1 M9 15l6-6"),
         ("Subir mi ruta","Comparte tu recorrido favorito con la comunidad.","Subir ruta →","rutas","home_subir","M12 16V4 M6 10l6-6 6 6 M4 20h16"),
-        ("Colaboradores","¿Tienes un negocio motero? Date a conocer.","Ver colaboradores →","colaboradores","home_colab","M4 21V8l8-5 8 5v13 M9 21v-6h6v6")
     ]
     with st.container(key="mi26grid"):
-        for i in (0,2,4):
+        for i in range(0,len(tarjetas),2):
             for col,(titulo,detalle,accion,destino,clave,icono) in zip(st.columns(2,gap="small"),tarjetas[i:i+2]):
                 with col,st.container(key="mi26box_"+clave):
                     st.markdown(f'<div class="mi26-card"><div class="mi26-symbol"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffd400" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{icono}"/></svg></div><div><div class="mi26-title">{titulo}</div><div class="mi26-copy">{detalle}</div></div></div>',unsafe_allow_html=True)
@@ -4000,7 +3972,6 @@ def fb_ex_tablas():
         "fb26_rutas": ("Favoritas y realizadas", "clave,estado,favorita,uid", "clave,estado", "clave,uid"),
         "fb26_fichas": ("Fichas de rutas", "clave,provincia,tipo,nivel,via,km,minutos", "clave,provincia,tipo,nivel,via", "clave"),
         "fb26_semana": ("Ruta de la semana", "lunes,nombre,clave,automatica", "nombre,clave", "lunes"),
-        "fb26_ofertas": ("Ventajas", "empresa,ventaja,activa,fin,enlace,id", "empresa,ventaja", "fin,id"),
     }
 
 
@@ -4241,7 +4212,7 @@ if seccion != seccion_anterior:
     st.session_state["fb_seccion_anterior"] = seccion
 
 cliente26,marcas26=None,{}
-if seccion in ('rutas','mis_rutas','ventajas'):
+if seccion in ('rutas','mis_rutas'):
     cliente26,marcas26=fb_preparar(usuario_id)
     if cliente26 is None:
         st.info('Las funciones de comunidad requieren la actualización de Supabase y la clave de servidor.')
@@ -4281,7 +4252,6 @@ if st.session_state["seccion_activa"] == "menu":
 if cliente26 is not None:
     try:
         if seccion=='mis_rutas':fb_personal(cliente26,str(usuario_id),rutas,marcas26)
-        elif seccion=='ventajas':fb_ventajas(cliente26)
     except Exception as e:
         fb_log(e);st.warning("No se pudo cargar esta sección. Revisa la instalación de comunidad.")
 
@@ -5485,118 +5455,6 @@ if st.session_state["seccion_activa"] == "grupos":
                 st.rerun()
 
 
-if st.session_state["seccion_activa"] == "colaboradores":
-    st.markdown("## Colaboradores y empresas")
-
-    try:
-        ficha = (
-            supabase.table("familybike_negocios")
-            .select("nombre,actividad,descripcion,localidad,web,fotos")
-            .eq("usuario_id", usuario_id)
-            .limit(1)
-            .execute()
-        ).data
-    except Exception:
-        ficha = None
-        st.warning("El directorio de negocios no está disponible en este momento.")
-
-    if ficha is not None:
-        negocio = ficha[0] if ficha else {}
-        if st.session_state.pop("fb_negocio_publicado", False):
-            st.success("Ficha publicada en Colaboradores y empresas.")
-        revision = st.session_state.get("fb_revision_negocio", 0)
-        with st.expander("Editar mi negocio" if negocio else "Añadir mi negocio"):
-            with st.form(f"fb_negocio_form_{revision}"):
-                nombre = st.text_input("Nombre del negocio", negocio.get("nombre", ""), max_chars=100)
-                actividad = st.text_input("A qué se dedica", negocio.get("actividad", ""), max_chars=120)
-                descripcion = st.text_area("Descripción", negocio.get("descripcion", ""), max_chars=1500)
-                localidad = st.text_input("Localidad (opcional)", negocio.get("localidad", ""), max_chars=100)
-                web = st.text_input("Web o red social (opcional)", negocio.get("web", ""), max_chars=250, placeholder="https://…")
-                fotos_nuevas = st.file_uploader(
-                    "Fotos o logotipo (hasta 3)", type=["jpg", "jpeg", "png", "webp"],
-                    accept_multiple_files=True,
-                )
-                fotos_anteriores = negocio.get("fotos") or []
-                if fotos_anteriores:
-                    st.caption("Si subes fotos nuevas, sustituirán la galería actual.")
-                quitar_fotos = bool(fotos_anteriores) and st.checkbox("Quitar las fotos actuales")
-                guardar = st.form_submit_button("Publicar ficha" if not negocio else "Guardar cambios")
-
-            if guardar:
-                try:
-                    if not nombre.strip() or not actividad.strip() or not descripcion.strip():
-                        raise ValueError("Completa el nombre, la actividad y la descripción.")
-                    web = web.strip()
-                    if web:
-                        enlace = urlparse(web)
-                        if enlace.scheme != "https" or not enlace.hostname or enlace.username or enlace.password:
-                            raise ValueError("Escribe una dirección web completa que empiece por https://.")
-                    if len(fotos_nuevas) > 3:
-                        raise ValueError("Puedes subir hasta tres fotos.")
-                    fotos = fotos_anteriores
-                    if fotos_nuevas:
-                        try:
-                            fotos = [preparar_pegatina(foto) for foto in fotos_nuevas]
-                        except (OSError, Image.DecompressionBombError) as error:
-                            raise ValueError("Una de las fotos no se puede leer o es demasiado grande.") from error
-                    elif quitar_fotos:
-                        fotos = []
-                    supabase.table("familybike_negocios").upsert({
-                        "usuario_id": usuario_id,
-                        "nombre": nombre.strip(),
-                        "actividad": actividad.strip(),
-                        "descripcion": descripcion.strip(),
-                        "localidad": localidad.strip(),
-                        "web": web,
-                        "fotos": fotos,
-                    }, on_conflict="usuario_id").execute()
-                    st.session_state["fb_revision_negocio"] = revision + 1
-                    st.session_state["fb_negocio_publicado"] = True
-                    st.session_state["fb_pagina_negocios"] = 0
-                    st.rerun()
-                except ValueError as error:
-                    st.error(str(error))
-                except Exception:
-                    st.error("No se ha podido guardar la ficha. Inténtalo de nuevo.")
-
-        pagina = st.session_state.get("fb_pagina_negocios", 0)
-        por_pagina = 6
-        inicio = pagina * por_pagina
-        try:
-            negocios = (
-                supabase.table("familybike_negocios")
-                .select("nombre,actividad,descripcion,localidad,web,fotos")
-                .order("nombre").order("usuario_id")
-                .range(inicio, inicio + por_pagina)
-                .execute()
-            ).data or []
-        except Exception:
-            st.warning("No se han podido cargar los negocios.")
-        else:
-            if not negocios:
-                st.info("Todavía no hay negocios en esta página.")
-            for empresa in negocios[:por_pagina]:
-                with st.container(border=True):
-                    st.text(empresa["nombre"])
-                    st.text(" · ".join(filter(None, (empresa["actividad"], empresa["localidad"]))))
-                    st.text(empresa["descripcion"])
-                    fotos = empresa.get("fotos") or []
-                    if fotos:
-                        for columna, foto in zip(st.columns(len(fotos)), fotos):
-                            with columna:
-                                st.image("data:image/webp;base64," + foto, use_container_width=True)
-                    if empresa["web"].startswith("https://"):
-                        st.link_button("Visitar web", empresa["web"])
-            if pagina or len(negocios) > por_pagina:
-                anterior, siguiente = st.columns(2)
-                if anterior.button("← Anterior", disabled=pagina == 0):
-                    st.session_state["fb_pagina_negocios"] = pagina - 1
-                    st.rerun()
-                if siguiente.button("Siguiente →", disabled=len(negocios) <= por_pagina):
-                    st.session_state["fb_pagina_negocios"] = pagina + 1
-                    st.rerun()
-
-
 # =========================================================
 # SECCIÓN COMUNIDAD
 # =========================================================
@@ -5627,7 +5485,7 @@ if st.session_state["seccion_activa"] == "administracion":
         "noticias": ("📰", "Noticias", "Publicaciones y contenido destacado"),
         "usuarios": ("👥", "Usuarios", "Cuentas registradas y perfiles"),
         "mural_admin": ("🏷️", "Pegatinas", "Moderación del muro de pegatinas de grupos"),
-        "comunidad": ("📊", "Comunidad", "Estadísticas, ruta de la semana y ventajas"),
+        "comunidad": ("📊", "Comunidad", "Estadísticas y ruta de la semana"),
         "correo": ("📧", "Correo", "Consentimientos y envío de comunicados"),
         "admins": ("🔐", "Administradores", "Cuentas con acceso a este panel"),
         "garajes": ("🧹", "Fotos antiguas", "Limpieza de fotos del antiguo garaje"),
