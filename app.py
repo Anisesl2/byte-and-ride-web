@@ -2494,35 +2494,40 @@ def compartir_pegatina_mural(entrada):
     )
 
 
-@st.cache_data(ttl=60, max_entries=64, show_spinner=False)
+@st.cache_data(ttl=120, max_entries=64, show_spinner=False)
 def cargar_mural_publico(pegatina_id, pagina=0, por_pagina=12):
     cliente = create_client(SUPABASE_URL, SUPABASE_KEY)
-    entradas = []
-    vistos = set()
-    inicio = 0 if pegatina_id else pagina * por_pagina
-    objetivo = 1 if pegatina_id else por_pagina + 1
-    while len(entradas) < objetivo:
-        lote = cliente.rpc("familybike_mural_publico", {
+    if pegatina_id:
+        return cliente.rpc("familybike_mural_publico", {
             "id_buscado": pegatina_id,
-            "desplazamiento": inicio + len(entradas),
-        }).range(0, objetivo - len(entradas) - 1).execute().data or []
-        nuevos = [e for e in lote if str(e["id"]) not in vistos]
-        if not nuevos:
+            "desplazamiento": 0,
+        }).range(0, 0).execute().data or []
+
+    # La portada carga el muro completo en lotes para evitar una consulta por pegatina.
+    entradas = []
+    desplazamiento = 0
+    tamano_lote = 100
+    while True:
+        lote = cliente.rpc("familybike_mural_publico", {
+            "id_buscado": None,
+            "desplazamiento": desplazamiento,
+        }).range(0, tamano_lote - 1).execute().data or []
+        if not lote:
             break
-        entradas.extend(nuevos)
-        vistos.update(str(e["id"]) for e in nuevos)
-        if pegatina_id:
+        entradas.extend(lote)
+        if len(lote) < tamano_lote:
             break
-    return entradas[:objetivo]
+        desplazamiento += len(lote)
+    return entradas
 
 
-@st.cache_data(ttl=600, max_entries=1000, show_spinner=False)
+@st.cache_data(ttl=3600, max_entries=2000, show_spinner=False)
 def miniatura_mural(contenido):
     datos = base64.b64decode(contenido, validate=True)
     with Image.open(BytesIO(datos), formats=["WEBP"]) as imagen:
-        imagen.thumbnail((128, 128), Image.Resampling.LANCZOS)
+        imagen.thumbnail((64, 64), Image.Resampling.LANCZOS)
         salida = BytesIO()
-        imagen.save(salida, format="WEBP", quality=72)
+        imagen.save(salida, format="WEBP", quality=58, method=6)
     return base64.b64encode(salida.getvalue()).decode("ascii")
 
 
@@ -2550,8 +2555,8 @@ def mostrar_mural_publico(pegatina_id):
                         st.error("No se ha podido publicar. Comprueba la imagen y la instalación SQL del muro público.")
                     else:
                         cargar_mural_publico.clear()
+                        miniatura_mural.clear()
                         st.session_state["mural_ultima_subida"] = time_module.time()
-                        st.session_state["pagina_mural_publico"] = 0
                         st.session_state["mural_publico_publicado"] = True
                         if "pegatina" in st.query_params:
                             del st.query_params["pegatina"]
@@ -2560,30 +2565,28 @@ def mostrar_mural_publico(pegatina_id):
             del st.query_params["pegatina"]
             st.rerun()
         try:
-            pagina = 0 if pegatina_id else max(0, st.session_state.get("pagina_mural_publico", 0))
-            entradas = cargar_mural_publico(pegatina_id, pagina)
+            entradas = cargar_mural_publico(pegatina_id)
         except Exception:
             st.caption("El muro de pegatinas no está disponible en este momento.")
             return
         if not entradas:
             st.info("Esta pegatina ya no está disponible." if pegatina_id else "Todavía no hay pegatinas publicadas.")
-        visibles = entradas[:12]
-        if visibles:
+        if entradas:
             with st.container(key="fb_pegatinas_portada"):
                 tarjetas = []
-                for entrada in visibles:
+                for entrada in entradas:
                     nombre = html.escape(str(entrada.get("nombre_grupo") or "Pegatina motera"), quote=True)
                     try:
                         contenido = miniatura_mural(entrada["imagen_webp"])
-                        foto = f'<img src="data:image/webp;base64,{contenido}" alt="{nombre}" loading="lazy" decoding="async">'
+                        foto = f'<img src="data:image/webp;base64,{contenido}" alt="{nombre}" loading="lazy" decoding="async" width="44" height="44">'
                     except (ValueError, OSError, Image.DecompressionBombError, KeyError, TypeError):
                         foto = '<span>Imagen no disponible</span>'
                     tarjetas.append(f'<div class="fb-sticker-tile">{foto}<span class="fb-sticker-name">{nombre}</span></div>')
                 st.markdown("""<style>
                 .fb-brick-wall {
-                    display:grid; grid-template-columns:repeat(auto-fit,minmax(56px,76px)); justify-content:center;
-                    gap:6px; padding:10px 6px; border-radius:14px;
-                    border:1px solid #49433e; box-shadow:inset 0 0 35px #0008;
+                    display:grid; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)); justify-content:center;
+                    gap:5px; padding:9px 6px; border-radius:14px;
+                    border:1px solid #49433e; box-shadow:inset 0 0 25px #0008;
                     background-color:#292725;
                     background-image:linear-gradient(180deg,#0002,#0005),
                     repeating-linear-gradient(0deg,#101010 0 3px,transparent 3px 36px),
@@ -2593,20 +2596,11 @@ def mostrar_mural_publico(pegatina_id):
                     background-size:auto,auto,112px 72px,112px 72px,auto;
                     background-position:0 0,0 0,0 0,56px 0,0 0;
                 }
-                .fb-sticker-tile {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
-                .fb-sticker-tile img {width:min(100%,76px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 3px 4px #000b);}
-                .fb-sticker-name {color:#eee;font-size:11px;line-height:1.25;text-align:center;overflow-wrap:anywhere;}
-                @media(max-width:480px){.fb-brick-wall{grid-template-columns:repeat(4,minmax(0,65px));gap:5px;padding:8px 4px}.fb-sticker-tile img{width:min(100%,60px)}}
+                .fb-sticker-tile {min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:start;gap:3px;padding:2px;}
+                .fb-sticker-tile img {display:block;width:44px;height:44px;max-width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 2px 2px #0009);}
+                .fb-sticker-name {color:#eee;font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere;max-width:100%;}
+                @media(max-width:480px){.fb-brick-wall{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:3px;padding:6px 3px}.fb-sticker-tile img{width:38px;height:38px}.fb-sticker-name{font-size:8px}}
                 </style><div class="fb-brick-wall">""" + "".join(tarjetas) + "</div>", unsafe_allow_html=True)
-        if not pegatina_id and (pagina or len(entradas) > 12):
-            anterior, siguiente = st.columns(2)
-            if anterior.button("← Anterior", disabled=pagina == 0, key="fb_mural_publico_anterior", use_container_width=True):
-                st.session_state["pagina_mural_publico"] = pagina - 1
-                st.rerun()
-            if siguiente.button("Ver más pegatinas →", disabled=len(entradas) <= 12, key="fb_mural_publico_siguiente", use_container_width=True):
-                st.session_state["pagina_mural_publico"] = pagina + 1
-                st.rerun()
-            st.caption(f"Página {pagina + 1}")
 
 
 
