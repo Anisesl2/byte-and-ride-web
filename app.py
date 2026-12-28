@@ -2072,6 +2072,20 @@ def fb_ruta_finde(publica=False):
     except Exception as e:
         fb_log(e)
 
+
+def fb_rutas_portada(publica=False):
+    """Una sola ruta en portada: la del finde o la de la semana."""
+    modo = st.radio(
+        "¿Qué ruta quieres ver?",
+        ["🏍️ Tu ruta para este finde", "⭐ Ruta de la semana"],
+        horizontal=True, label_visibility="collapsed",
+        key="fb_ruta_modo_pub" if publica else "fb_ruta_modo_auth",
+    )
+    if modo.startswith("🏍️"):
+        fb_ruta_finde(publica)
+    else:
+        fb_destacada(publica)
+
 def fb_personal(c,uid,rutas,datos):
     persona=fb_get(c,'personas',uid=uid)
     if not persona:
@@ -2297,16 +2311,19 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     <div class="trust"><span>✓ Gratis</span><span>✓ Rutas con GPX</span><span>✓ Quedadas</span><span>✓ Toda España</span></div></div>
     <div class="phone" aria-hidden="true"><div class="notch"></div><div class="screen">
     <img class="photo" src="{foto}" alt=""><div class="mini">FAMILY BIKE</div><div class="tiles">{tiles}</div>
-    </div></div></div><nav class="pills" aria-label="Guía de Family Bike">{pills}</nav></div>""")
+    </div></div></div></div>""")
 
 
     def cards():
+        pasos=[
+        ('mapa','1 · Elige tu ruta','Busca por provincia o kilómetros y ábrela en Google Maps o descarga su GPX.',catalogo,'Ver rutas gratis','_self'),
+        ('quedadas','2 · Guárdala o apúntate','Marca tus favoritas y apúntate a una quedada, o crea la tuya.',cuenta,'Crear mi cuenta gratis','_blank'),
+        ('muro','3 · Sal a rodar','Comparte tu ruta y sube la pegatina de tu grupo al muro.','#muro-de-pegatinas','Ir al muro de pegatinas','_self'),
+        ]
         partes=[]
-        for k,t,h,desc,pasos,href,accion in secciones:
-            lis=''.join('<li>'+paso+'</li>' for paso in pasos)
-            target='_blank' if href==cuenta else '_self'
-            partes.append(f'<section class="card" id="guia-{k}"><div class="icon">{t}{icon(k)}</div><h3>{h}</h3><p>{desc}</p><ol>{lis}</ol><a class="minor" href="{href}" target="{target}" rel="noopener">{accion} →</a></section>')
-        render('<div class="fbx"><div class="intro"><div class="tag">Guía de uso</div><h2>De la pantalla a la carretera</h2></div><div class="grid">'+''.join(partes)+'</div></div>')
+        for k,t,desc,href,accion,target in pasos:
+            partes.append(f'<section class="card"><div class="icon">{t}{icon(k)}</div><p>{desc}</p><a class="minor" href="{href}" target="{target}" rel="noopener">{accion} →</a></section>')
+        render('<div class="fbx"><div class="intro"><div class="tag">Así de fácil</div><h2>De la pantalla a la carretera</h2></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">'+''.join(partes)+'</div></div>')
     return cards
 
 
@@ -3583,13 +3600,12 @@ if not autenticado:
     titulo_portada = textos["titulo"].replace("\n", "<br>")
     guia26=fb_guia26(titulo_portada,textos["descripcion"],enlaces["foto"],url_acceso_google,url_proponer_ruta,sufijo26,bool(clave_compartida or st.query_params.get("catalogo")=="1"))
 
-    if not clave_compartida and st.query_params.get("catalogo")!="1":
-        fb_puerta(url_acceso_google)
+    if not clave_compartida and st.query_params.get("catalogo")!="1" and st.session_state.get('fb26_ref'):
+        st.caption('Te han invitado a Family Bike. Tu primera alta contará para quien te invitó.')
     st.markdown(' <small>Al acceder con Google, Raúl Rodriguez trata tu correo e identificador para gestionar tu cuenta. <a href="#fb-informacion-legal">Privacidad y derechos</a>.</small>', unsafe_allow_html=True)
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
-        fb_destacada(True)
-        fb_ruta_finde(True)
+        fb_rutas_portada(True)
         if guia26:guia26()
         mostrar_mural_publico(pegatina_publica)
 
@@ -4261,8 +4277,7 @@ if st.session_state["seccion_activa"] == "menu":
 
 if st.session_state["seccion_activa"] == "menu":
     mostrar_noticias_inicio()
-    fb_destacada()
-    fb_ruta_finde()
+    fb_rutas_portada()
 if cliente26 is not None:
     try:
         if seccion=='mis_rutas':fb_personal(cliente26,str(usuario_id),rutas,marcas26)
