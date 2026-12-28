@@ -1484,6 +1484,7 @@ def cargar_noticias_activas():
         .eq("activo", True)
         .order("fijado", desc=True)
         .order("created_at", desc=True)
+        .limit(1)
         .execute()
     )
 
@@ -1935,6 +1936,141 @@ def fb_destacada(publica=False):
                 if foto and fb_seguro(foto):st.image(foto,use_container_width=True)
                 else:mostrar_mapa_ruta(r,ts,alto=190)
     except Exception as e:fb_log(e)
+
+
+@st.cache_data(ttl=3600, max_entries=64, show_spinner=False)
+def _fb_tiempo_finde(lat, lon, desde, hasta):
+    """Tiempo del finde en un punto: [(fecha, temp_max, prob_lluvia)]."""
+    url = (
+        "https://api.open-meteo.com/v1/forecast?"
+        + urlencode({
+            "latitude": f"{lat:.3f}", "longitude": f"{lon:.3f}",
+            "daily": "temperature_2m_max,precipitation_probability_max",
+            "timezone": "Europe/Madrid",
+            "start_date": desde, "end_date": hasta,
+        })
+    )
+    try:
+        with urlopen(Request(url, headers={"User-Agent": "FamilyBike/1.0"}), timeout=3) as r:
+            diario = json.loads(r.read().decode("utf-8")).get("daily") or {}
+    except Exception:
+        return []  # sin tiempo no pasa nada; el fallo tambien se cachea
+    return list(zip(
+        diario.get("time") or [],
+        diario.get("temperature_2m_max") or [],
+        diario.get("precipitation_probability_max") or [],
+    ))
+
+
+def fb_ruta_finde(publica=False):
+    """Recomienda una ruta para este finde segun provincia y kilometros."""
+    try:
+        lista = cargar_rutas_publicas()
+        if not lista:
+            return
+        datos = fb_datos(lista)
+        with st.container(border=True):
+            st.caption("🏍️ TU RUTA PARA ESTE FINDE")
+            a, b = st.columns(2)
+            provincia = a.selectbox(
+                "Tu provincia", ["Todas"] + FB_PROVINCIAS, key="fb_finde_provincia",
+            )
+            banda = b.selectbox(
+                "Kilómetros", ["Cualquiera", "Hasta 50 km", "50–100 km",
+                               "100–200 km", "Más de 200 km"],
+                key="fb_finde_km",
+            )
+
+            def en_banda(km):
+                if banda == "Cualquiera":
+                    return True
+                if not km:
+                    return False
+                return banda == (
+                    "Hasta 50 km" if km <= 50 else
+                    "50–100 km" if km <= 100 else
+                    "100–200 km" if km <= 200 else "Más de 200 km"
+                )
+
+            candidatas = [
+                r for r in lista
+                if (provincia == "Todas"
+                    or fb_normal(datos[fb_clave_ruta(r)].get("provincia")) == fb_normal(provincia))
+                and en_banda(datos[fb_clave_ruta(r)].get("km"))
+            ]
+            aviso = ""
+            if not candidatas and banda != "Cualquiera":
+                candidatas = [
+                    r for r in lista
+                    if provincia == "Todas"
+                    or fb_normal(datos[fb_clave_ruta(r)].get("provincia")) == fb_normal(provincia)
+                ]
+                aviso = "Sin rutas de esos kilómetros por ahí; te propongo esta otra de tu zona."
+            if not candidatas:
+                candidatas = lista
+                aviso = "Aún no hay rutas de esa provincia; te propongo esta para el finde."
+            # Eleccion estable durante la semana y distinta cada semana.
+            semilla = f"{fb_lunes()}|{provincia}|{banda}"
+            base = int(hashlib.sha256(semilla.encode()).hexdigest(), 16)
+            giro = st.session_state.get("fb_finde_giro", 0)
+            ruta = candidatas[(base + giro) % len(candidatas)]
+            clave = fb_clave_ruta(ruta)
+            ficha = datos.get(clave, {})
+            if aviso:
+                st.caption(aviso)
+            st.subheader(ruta.get("nombre") or "Ruta motera")
+            detalles = [
+                ficha.get("provincia"),
+                f"{ficha['km']:.0f} km" if ficha.get("km") else None,
+                ficha.get("tipo"), ficha.get("nivel"),
+            ]
+            st.caption(" · ".join(filter(None, detalles)) or "Descubre el recorrido")
+            inicio = ficha.get("inicio")
+            if inicio:
+                hoy = fb_hoy()
+                sabado = hoy + _dt.timedelta(days=(5 - hoy.weekday()) % 7)
+                domingo = sabado + _dt.timedelta(days=1)
+                if hoy.weekday() == 6:  # domingo: solo hoy
+                    sabado = domingo = hoy
+                try:
+                    tiempo = _fb_tiempo_finde(
+                        inicio[0], inicio[1], sabado.isoformat(), domingo.isoformat(),
+                    )
+                    partes = []
+                    for fecha, tmax, lluvia in tiempo:
+                        dia = _dt.date.fromisoformat(fecha)
+                        nombre_dia = "Sábado" if dia.weekday() == 5 else "Domingo"
+                        texto = f"{nombre_dia} {dia.day}: {tmax:.0f} °C"
+                        if lluvia is not None:
+                            texto += f", lluvia {lluvia:.0f} %"
+                        partes.append(texto)
+                    if partes:
+                        st.caption("🌤️ " + " · ".join(partes))
+                except Exception as e:
+                    fb_log(e)
+            foto = ficha.get("foto") or ruta.get("imagen_url")
+            if foto and fb_seguro(foto):
+                st.image(foto, use_container_width=True)
+            else:
+                mostrar_mapa_ruta(ruta, cargar_trazados((clave,)), alto=190)
+            x, y = st.columns(2)
+            if publica:
+                referencia = ("&amp;invita=" + st.session_state.fb26_ref
+                              if st.session_state.get("fb26_ref") else "")
+                x.markdown(
+                    f'<a class="fb26ir" target="_self" href="?ruta={_quote(clave)}{referencia}">'
+                    "Ver esta ruta →</a>", unsafe_allow_html=True,
+                )
+            elif x.button("Abrir esta ruta", key="fb_finde_abrir", use_container_width=True):
+                st.session_state.update(seccion_activa="rutas", fb_ruta_elegida=clave)
+                st.rerun()
+            if len(candidatas) > 1 and y.button(
+                "🔀 Otra ruta", key="fb_finde_otra", use_container_width=True,
+            ):
+                st.session_state["fb_finde_giro"] = giro + 1
+                st.rerun()
+    except Exception as e:
+        fb_log(e)
 
 def fb_personal(c,uid,rutas,datos):
     persona=fb_get(c,'personas',uid=uid)
@@ -3453,6 +3589,7 @@ if not autenticado:
 
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
+        fb_ruta_finde(True)
         if guia26:guia26()
         mostrar_mural_publico(pegatina_publica)
 
@@ -4125,6 +4262,7 @@ if st.session_state["seccion_activa"] == "menu":
 if st.session_state["seccion_activa"] == "menu":
     mostrar_noticias_inicio()
     fb_destacada()
+    fb_ruta_finde()
 if cliente26 is not None:
     try:
         if seccion=='mis_rutas':fb_personal(cliente26,str(usuario_id),rutas,marcas26)
@@ -6147,8 +6285,9 @@ if st.session_state["seccion_activa"] == "administracion":
             st.markdown("### Publicar noticia")
 
             st.write(
-                "Las noticias activas aparecerán en la página principal "
-                "de FAMILY BIKE para todos los usuarios."
+                "En la página principal se muestra solo una noticia: "
+                "la activa más reciente, con las fijadas primero. "
+                "Las demás quedan guardadas aquí."
             )
 
             with st.form("admin_form_nueva_noticia"):
