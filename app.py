@@ -2105,7 +2105,7 @@ def fb_guia26(titulo,descripcion,foto,login,proponer,sufijo,compacta):
     secciones=[
     ('mapa','Mapa y rutas','Elige la próxima salida','Busca por provincia, kilómetros o tipo de carretera.',['Abre Ver rutas y aplica los filtros que te interesen.','Toca Usar ruta y entra con Google.','Abre Google Maps o descarga el GPX si está disponible.'],catalogo,'Ver rutas'),
     ('listas','Mis rutas','Guarda las que te gustan','Organiza las rutas que quieres hacer y las que ya conoces.',['Abre Guardar ruta en la ficha del recorrido.','Marca Favorita o elige Pendiente o Realizada.','Guarda los cambios y consulta Mis rutas y logros.'],cuenta,'Entrar con Google'),
-    ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'#muro-de-pegatinas','Ir al muro'),
+    ('muro','Pegatinas','Dale visibilidad a tu grupo','Sube la pegatina de tu grupo al muro de Family Bike.',['Introduce el nombre del grupo.','Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.','Publica la pegatina y comparte su enlace.'],'?muro=1','Ir al muro'),
     ('quedadas','Quedadas','¿Quién sale este finde?','Consulta las convocatorias de la comunidad en Facebook.',['Abre Noticias quedadas desde el menú.','Busca una salida y revisa la hora y el punto de encuentro.','Contacta con quien organiza la ruta para confirmar.'],'https://www.facebook.com/groups/1646146103973952/','Abrir Facebook'),
     ('logros','Logros','Tus kilómetros y tus insignias','Cada recorrido marcado como realizado cuenta una vez.',['Abre Mis rutas y logros para ver tus kilómetros estimados.','Consulta el progreso de cada insignia.','Elige un alias si quieres aparecer en la clasificación.'],cuenta,'Entrar para ver mis logros'),
     ]
@@ -3281,6 +3281,84 @@ def leer_portada():
 
 
 # Información legal de Family Bike — versión 2026-12-12
+
+# =========================================================
+# MENÚ PRINCIPAL (completo en pantalla, sin deslizar)
+# El botón del muro de pegatinas es especial y resalta.
+# =========================================================
+
+def _fb_menu_css(contenedor, base_columna, activa=None):
+    regla_activa = ""
+    if activa:
+        regla_activa = (
+            f".st-key-{contenedor} .st-key-fbmenu_{activa} button"
+            "{border-color:#ffd400!important;color:#ffd400!important;"
+            "-webkit-text-fill-color:#ffd400!important;background:#2a2f18!important}"
+        )
+    st.markdown("""<style>
+.st-key-__CONT__ [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important;gap:6px!important}
+.st-key-__CONT__ [data-testid="stColumn"]{flex:1 1 __BASE__!important;min-width:0!important;width:auto!important}
+.st-key-__CONT__ .stButton button,.st-key-__CONT__ a.fb-menu-btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:56px!important;height:auto!important;padding:6px 4px!important;border-radius:14px!important;background:#222831!important;border:1px solid #444d5a!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-decoration:none!important;text-align:center!important;box-sizing:border-box!important;transition:border-color .16s,background .16s!important}
+.st-key-__CONT__ .stButton button p,.st-key-__CONT__ a.fb-menu-btn{font-size:13px!important;font-weight:750!important;line-height:1.15!important;white-space:normal!important}
+.st-key-__CONT__ .stButton button:hover,.st-key-__CONT__ a.fb-menu-btn:hover{border-color:#ffd400!important;background:#323b47!important}
+.st-key-__CONT__ a.fb-menu-activa{border-color:#ffd400!important;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;background:#2a2f18!important}
+.st-key-__CONT__ .st-key-fbmenu_grupos button,.st-key-__CONT__ a.fb-menu-especial{background:linear-gradient(135deg,#ffd400,#ff9d00)!important;border:2px solid #ffe97a!important;color:#111!important;-webkit-text-fill-color:#111!important;font-weight:900!important;animation:fbMenuBrillo 1.6s ease-in-out infinite alternate}
+.st-key-__CONT__ .st-key-fbmenu_grupos button p,.st-key-__CONT__ a.fb-menu-especial{font-weight:900!important}
+.st-key-__CONT__ a.fb-menu-especial.fb-menu-activa{outline:3px solid #fff!important;outline-offset:2px}
+@keyframes fbMenuBrillo{from{box-shadow:0 0 4px #ffd40066}to{box-shadow:0 0 16px #ffd400cc}}
+@media (prefers-reduced-motion:reduce){.st-key-__CONT__ .st-key-fbmenu_grupos button,.st-key-__CONT__ a.fb-menu-especial{animation:none!important}}
+@media(min-width:761px){
+.st-key-__CONT__ [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important}
+.st-key-__CONT__ [data-testid="stColumn"]{flex:1 1 0!important}
+.st-key-__CONT__ .stButton button,.st-key-__CONT__ a.fb-menu-btn{min-height:52px!important}
+.st-key-__CONT__ .stButton button p,.st-key-__CONT__ a.fb-menu-btn{font-size:14px!important}
+}
+</style>""".replace("__CONT__", contenedor).replace("__BASE__", base_columna) + (
+        f"<style>{regla_activa}</style>" if regla_activa else ""
+    ), unsafe_allow_html=True)
+
+
+def fb_menu_publico(activa, url_acceso):
+    """Menú de la portada sin sesión: completo sin deslizar (3+2 en móvil)."""
+    _fb_menu_css("fb_menu_publico", "30%")
+    opciones = [
+        ("inicio", "🏠 Inicio", FAMILYBIKE_PUBLIC_URL, "_self"),
+        ("rutas", "🗺️ Rutas", "?catalogo=1", "_self"),
+        ("muro", "🏷️ Muro de pegatinas", "?muro=1", "_self"),
+        ("entrar", "👤 Entrar", url_acceso, "_blank"),
+        ("android", "📱 Android", FAMILYBIKE_APK_URL, "_blank"),
+    ]
+    with st.container(key="fb_menu_publico"):
+        for columna, (clave, texto, destino, target) in zip(st.columns(5, gap="small"), opciones):
+            clases = "fb-menu-btn"
+            if clave == "muro":
+                clases += " fb-menu-especial"
+            if clave == activa:
+                clases += " fb-menu-activa"
+            columna.markdown(
+                f'<a class="{clases}" href="{html.escape(destino, quote=True)}" target="{target}" rel="noopener">{texto}</a>',
+                unsafe_allow_html=True,
+            )
+
+
+def fb_menu_miembros(seccion):
+    """Menú con sesión: completo sin deslizar (4+3 en móvil, una fila en escritorio)."""
+    opciones = [
+        ("menu", "🏠 Inicio"),
+        ("rutas", "🗺️ Rutas"),
+        ("quedadas", "📅 Quedadas"),
+        ("grupos", "🏷️ Muro de pegatinas"),
+        ("mis_rutas", "⭐ Mis rutas"),
+        ("ventajas", "🎁 Ventajas"),
+        ("perfil", "👤 Perfil"),
+    ]
+    _fb_menu_css("fb_menu_miembros", "21%", seccion if seccion in dict(opciones) and seccion != "grupos" else None)
+    with st.container(key="fb_menu_miembros"):
+        for columna, (destino, texto) in zip(st.columns(7, gap="small"), opciones):
+            if columna.button(texto, key=f"fbmenu_{destino}", use_container_width=True):
+                fb_mi_ir(destino)
+
+
 def mostrar_legal_familybike():
     with st.expander("🔒 Aviso legal y protección de datos"):
         st.markdown("""
@@ -3325,6 +3403,16 @@ if not autenticado:
         mostrar_legal_familybike()
         st.stop()
 
+    if st.query_params.get("muro") == "1":
+        fb_menu_publico("muro", url_acceso_google)
+        mostrar_mural_publico(None)
+        mostrar_legal_familybike()
+        st.stop()
+
+    fb_menu_publico(
+        "rutas" if (clave_compartida or st.query_params.get("catalogo") == "1") else "inicio",
+        url_acceso_google,
+    )
     url_proponer_ruta = html.escape(iniciar_google_oauth(proponer_ruta=True), quote=True)
     try:
         portada = leer_portada()
@@ -3368,7 +3456,6 @@ if not autenticado:
     if not clave_compartida and st.query_params.get("catalogo") != "1":
         fb_destacada(True)
         if guia26:guia26()
-        mostrar_mural_publico(pegatina_publica)
 
     if clave_compartida or st.query_params.get("catalogo") == "1":
         with st.container(key="fb_catalogo_publico"):
@@ -3605,6 +3692,7 @@ def fb_mi_inicio(nombre,admin):
 
 if st.session_state["seccion_activa"]!="administracion":
     fb_mi_cabecera(username_actual,st.session_state["seccion_activa"])
+    fb_menu_miembros(st.session_state["seccion_activa"])
 
 
 # EDICIÓN DE PERFIL
