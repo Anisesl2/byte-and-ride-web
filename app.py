@@ -3394,6 +3394,83 @@ def fb_menu_miembros(seccion):
                 fb_mi_ir(destino)
 
 
+# =========================================================
+# FIN DE AÑO 2026 — diseño temporal de la página principal
+# Para quitarlo tras Reyes: borrar esta función completa y sus
+# dos llamadas buscar «FIN DE AÑO 2026» (portada pública y
+# principal con sesión, antes de la cabecera). No toca ninguna otra función ni el CSS base.
+# =========================================================
+def mostrar_fin_de_ano_2026(cta_href="", cta_texto=""):
+    from zoneinfo import ZoneInfo
+    ahora = datetime.now(ZoneInfo("Europe/Madrid"))
+    meta = datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+    if ahora < meta:
+        resto = meta - ahora
+        horas, resto_seg = divmod(int(resto.total_seconds()), 3600)
+        minutos = resto_seg // 60
+        cuenta = f"Faltan {horas} h {minutos:02d} min para las campanadas"
+        titular = "La última ruta de <em>2026</em><br>¡y un próspero <em>2027</em>!"
+    else:
+        cuenta = "¡Próspero 2027, familia motera! 🎆"
+        titular = "¡Próspero <em>2027</em>!<br>Primera ruta, ¿salimos?"
+    uvas = "".join('<span class="fb-nye-uva"></span>' for _ in range(12))
+    cta = ""
+    if cta_href and cta_texto:
+        cta = (f'<a class="fb-nye-cta" href="{html.escape(cta_href, quote=True)}" '
+               f'target="_self">{html.escape(cta_texto)} →</a>')
+    st.markdown(f"""<style>
+body:has(.fb-nye) [data-testid="stMainBlockContainer"]{{padding-top:.35rem!important}}
+body:has(.fb-nye) [data-testid="stElementContainer"]:has(style:only-child),body:has(.fb-nye) [data-testid="stElementContainer"]:has(.fb-login-marker:only-child){{display:none!important}}
+.fb-nye{{position:relative;overflow:hidden;isolation:isolate;margin:0 0 22px;padding:clamp(24px,4vw,44px);border:1px solid rgba(255,212,0,.55);border-radius:25px;background:radial-gradient(ellipse 60% 90% at 88% 0%,rgba(255,212,0,.20),transparent 60%),radial-gradient(ellipse 45% 70% at 5% 110%,rgba(255,170,0,.12),transparent 60%),linear-gradient(135deg,#15110a 0%,#0c0e11 55%,#10131a 100%);color:#fff;font-family:system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.03)}}
+.fb-nye:before,.fb-nye:after{{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}}
+.fb-nye:before{{width:340px;height:340px;right:-110px;top:-170px;background:repeating-conic-gradient(from 0deg,rgba(255,212,0,.5) 0deg 1.2deg,transparent 1.2deg 14deg);-webkit-mask:radial-gradient(circle,transparent 26%,#000 27%,transparent 68%);mask:radial-gradient(circle,transparent 26%,#000 27%,transparent 68%);animation:fbNyeGiro 26s linear infinite}}
+.fb-nye:after{{width:220px;height:220px;left:-80px;bottom:-130px;background:repeating-conic-gradient(from 20deg,rgba(255,240,170,.4) 0deg 1.2deg,transparent 1.2deg 18deg);-webkit-mask:radial-gradient(circle,transparent 24%,#000 25%,transparent 66%);mask:radial-gradient(circle,transparent 24%,#000 25%,transparent 66%);animation:fbNyeGiro 34s linear infinite reverse}}
+@keyframes fbNyeGiro{{to{{transform:rotate(360deg)}}}}
+.fb-nye-estrellas{{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 22%,#ffe98a 50%,transparent 51%),radial-gradient(1.6px 1.6px at 28% 68%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 46% 14%,#ffd400 50%,transparent 51%),radial-gradient(1.5px 1.5px at 63% 80%,#ffe98a 50%,transparent 51%),radial-gradient(2.2px 2.2px at 78% 30%,#fff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 92% 62%,#ffd400 50%,transparent 51%),radial-gradient(1.4px 1.4px at 36% 40%,#fff 50%,transparent 51%),radial-gradient(1.8px 1.8px at 70% 52%,#ffe98a 50%,transparent 51%);animation:fbNyeBrillo 2.6s ease-in-out infinite alternate}}
+@keyframes fbNyeBrillo{{from{{opacity:.45}}to{{opacity:1}}}}
+.fb-nye-in{{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:center}}
+.fb-nye-kicker{{display:flex;align-items:center;gap:10px;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font-size:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}}
+.fb-nye-kicker:before{{content:"";width:30px;height:3px;background:#ffd400;border-radius:2px}}
+.fb-nye h2{{margin:14px 0 10px!important;padding:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:system-ui,sans-serif!important;font-size:clamp(36px,5.2vw,64px)!important;font-weight:850!important;line-height:1.04!important;letter-spacing:-.04em!important;text-align:left!important;text-shadow:none!important}}
+.fb-nye h2 em{{font-style:normal;background:linear-gradient(100deg,#ffd400 20%,#fff3b0 45%,#ffb300 70%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important}}
+.fb-nye p{{margin:0 0 16px!important;color:#d7dce3!important;-webkit-text-fill-color:#d7dce3!important;font-size:16px!important;line-height:1.55!important;max-width:520px}}
+.fb-nye-cta{{display:inline-flex;align-items:center;min-height:50px;padding:10px 20px;border-radius:13px;background:#ffd400;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important;font-weight:850;font-size:15px;text-decoration:none!important}}
+.fb-nye-cta:hover{{background:#ffe04c;text-decoration:none!important}}
+.fb-nye-reloj{{justify-self:center;text-align:center;padding:20px 18px;border:1px solid rgba(255,212,0,.4);border-radius:20px;background:rgba(10,12,16,.72);min-width:min(100%,250px)}}
+.fb-nye-anos{{font-size:clamp(30px,3.4vw,42px);font-weight:900;letter-spacing:-.03em;color:#fff!important;-webkit-text-fill-color:#fff!important}}
+.fb-nye-anos b{{color:#ffd400!important;-webkit-text-fill-color:#ffd400!important}}
+.fb-nye-anos span{{color:#8b95a1!important;-webkit-text-fill-color:#8b95a1!important;font-weight:600}}
+.fb-nye-cuenta{{margin:8px 0 14px;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font-size:13px;font-weight:800;letter-spacing:.04em}}
+.fb-nye-uvas{{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}}
+.fb-nye-uva{{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9f99d,#65a30d 62%,#3f6212);box-shadow:inset 0 -2px 3px rgba(0,0,0,.35)}}
+.fb-nye-pie{{margin-top:12px;color:#aeb7c2!important;-webkit-text-fill-color:#aeb7c2!important;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}}
+.fb-nye-carretera{{position:absolute;left:0;right:0;bottom:14px;height:3px;z-index:0;opacity:.55;background:repeating-linear-gradient(90deg,#ffd400 0 34px,transparent 34px 58px);animation:fbNyeRoad 1.1s linear infinite}}
+@keyframes fbNyeRoad{{to{{background-position:58px 0}}}}
+.fb-nye-cta{{box-shadow:0 8px 26px rgba(255,212,0,.35);animation:fbNyePulso 2.2s ease-in-out infinite}}
+@keyframes fbNyePulso{{0%,100%{{box-shadow:0 8px 22px rgba(255,212,0,.28)}}50%{{box-shadow:0 8px 34px rgba(255,212,0,.55)}}}}
+@media(max-width:760px){{.fb-nye{{padding:22px 18px;border-radius:20px}}.fb-nye-in{{grid-template-columns:1fr;gap:16px}}.fb-nye-reloj{{justify-self:stretch}}.fb-nye p{{font-size:15px!important}}.fb-nye h2{{font-size:clamp(32px,9vw,40px)!important}}.fb-nye-reloj{{padding:14px 12px}}.fb-nye-cta{{width:100%;justify-content:center}}}}
+@media(prefers-reduced-motion:reduce){{.fb-nye:before,.fb-nye:after,.fb-nye-estrellas,.fb-nye-carretera,.fb-nye-cta{{animation:none}}}}
+</style>
+<section class="fb-nye" aria-label="Fin de Año 2026 en Family Bike">
+<div class="fb-nye-estrellas" aria-hidden="true"></div>
+<div class="fb-nye-carretera" aria-hidden="true"></div>
+<div class="fb-nye-in">
+<div>
+<div class="fb-nye-kicker">Fin de Año 2026 · Próspero 2027 · Family Bike</div>
+<h2>{titular}</h2>
+<p>Despide 2026 como se merece: carretera, buena compañía y las 12 uvas con la moto ya guardada. Que 2027 te traiga salud, gasolina y muchas rutas en familia. Elige tu última ruta del año o prepara la primera de 2027.</p>
+{cta}
+</div>
+<div class="fb-nye-reloj">
+<div class="fb-nye-anos">2026 <span>→</span> <b>2027</b></div>
+<div class="fb-nye-cuenta">{cuenta}</div>
+<div class="fb-nye-uvas" aria-hidden="true">{uvas}</div>
+<div class="fb-nye-pie">12 uvas · 12 campanadas · 1 familia</div>
+</div>
+</div>
+</section>""", unsafe_allow_html=True)
+
+
 def mostrar_legal_familybike():
     with st.expander("🔒 Aviso legal y protección de datos"):
         st.markdown("""
@@ -3419,6 +3496,9 @@ def mostrar_legal_familybike():
 
 if not autenticado:
 
+    # FIN DE AÑO 2026: lo primero visible al entrar, sin scroll.
+    if not id_pegatina_compartida() and not clave_ruta_compartida() and st.query_params.get("catalogo") != "1" and st.query_params.get("muro") != "1":
+        mostrar_fin_de_ano_2026("?catalogo=1", "Ver rutas para despedir el año")  # FIN DE AÑO 2026
     fb_llegada()
     st.markdown("""<style>
     .fb26ir,.fb26ir:visited {display:flex;align-items:center;justify-content:center;min-height:54px;background:#eeff00!important;color:#101010!important;border-radius:12px;padding:12px;font-weight:850;text-decoration:none!important}
@@ -3724,6 +3804,8 @@ def fb_mi_inicio(nombre,admin):
                 fb_mi_ir("administracion")
 
 
+if st.session_state["seccion_activa"]=="menu":
+    mostrar_fin_de_ano_2026()  # FIN DE AÑO 2026: lo primero visible, antes de la cabecera
 if st.session_state["seccion_activa"]!="administracion":
     fb_mi_cabecera(username_actual,st.session_state["seccion_activa"])
     fb_menu_miembros(st.session_state["seccion_activa"])
