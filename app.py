@@ -955,13 +955,6 @@ def cerrar_sesion():
         "fb_revision_negocio",
         "fb_negocio_publicado",
         "fb_busqueda_anterior",
-        "fb_sesion_validada",
-        "fb_identidad_cache",
-        "fb_info_cache",
-        "fb_perfil_cache",
-        "fb_admin_cache",
-        "fb_email_pref_ok",
-        "fb_gpx_cache",
     ]:
         st.session_state.pop(key, None)
 
@@ -1127,15 +1120,12 @@ def destinatarios_comunicado(cliente, administrativo=False):
 
 
 def panel_preferencia_email(usuario_id, perfil=False):
-    if not perfil and st.session_state.get("fb_email_pref_ok") == str(usuario_id):
-        return
     try:
         cliente = create_client(SUPABASE_URL, SUPABASE_KEY)
         cliente.postgrest.auth(st.session_state["access_token"])
         filas = cliente.table("familybike_consentimientos_email").select("aceptado,version").eq("usuario_id", usuario_id).execute().data or []
         actual = filas[0] if filas else None
         if not perfil and actual and actual["version"] == "2026-12-12":
-            st.session_state["fb_email_pref_ok"] = str(usuario_id)
             return
         def mostrar_opciones():
             if not perfil and hasattr(st, "dialog"):
@@ -1161,7 +1151,6 @@ def panel_preferencia_email(usuario_id, perfil=False):
                 except Exception:
                     st.error("No se ha podido guardar tu decisión. Inténtalo de nuevo.")
                 else:
-                    st.session_state["fb_email_pref_ok"] = str(usuario_id)
                     st.rerun()
         if perfil:
             with st.container(border=True):
@@ -1466,7 +1455,6 @@ def eliminar_archivo_storage(url, carpeta_permitida=None):
     return True
 
 
-@st.cache_data(ttl=120, show_spinner=False)
 def cargar_noticias_activas():
     respuesta = (
         supabase.table("familybike_noticias")
@@ -1516,7 +1504,7 @@ def mostrar_cartel_noticia(noticia):
 
 def mostrar_noticias_inicio():
     try:
-        noticias = cargar_noticias_activas()
+        noticias = datos_de_sesion("noticias_inicio", cargar_noticias_activas)
     except Exception:
         return
 
@@ -1684,16 +1672,14 @@ def fb_seguro(enlace,grupo=False):
         return not grupo or u.hostname in ('facebook.com','www.facebook.com','m.facebook.com','fb.com','chat.whatsapp.com','wa.me','www.instagram.com','instagram.com','t.me')
     except ValueError:return False
 
-@st.cache_resource(show_spinner=False)
-def _fb_cliente_servidor_cache(clave):
-    # Cliente de servidor compartido entre reruns: no lleva la sesión
-    # de ningún usuario, así que es seguro reutilizarlo.
-    return create_client(SUPABASE_URL, clave)
-
+_fb_cliente_servidor = None  # Exclusivo de esta ejecución de Streamlit
 def fb_srv():
     key=st.secrets.get('SUPABASE_SERVICE_ROLE_KEY')
     if not key:return None
-    return _fb_cliente_servidor_cache(key)
+    global _fb_cliente_servidor
+    if _fb_cliente_servidor is None:
+        _fb_cliente_servidor = create_client(SUPABASE_URL,key)
+    return _fb_cliente_servidor
 
 def fb_tab(c,t):
     return c.table('fb26_'+t)
@@ -1774,7 +1760,6 @@ def fb_marca(c,uid,ruta,datos,prefijo):
             if st.form_submit_button('Guardar cambios',use_container_width=True):
                 try:
                     fb_tab(c,'rutas').upsert(dict(uid=uid,clave=key,favorita=f,estado=est),on_conflict='uid,clave').execute()
-                    st.session_state.pop('fb_info_cache',None)
                 except Exception as e:
                     fb_log(e);st.error('No se pudo guardar. Vuelve a intentarlo.')
                 else:st.rerun()
@@ -1805,27 +1790,20 @@ def fb_distancias(claves):
             except (TypeError,KeyError,ValueError,IndexError):continue
     return res
 
-@st.cache_data(ttl=600,show_spinner=False,max_entries=8)
-def _fb_datos_claves(claves,nombres):
+def fb_datos(lista):
     try:fichas=fb_fichas()
     except Exception as e:fb_log(e);fichas={}
-    ds=fb_distancias(tuple(sorted(claves)))
+    ds=fb_distancias(tuple(sorted(fb_clave_ruta(r) for r in lista)))
     out={}
-    for k,nombre_ruta in zip(claves,nombres):
-        f=dict(fichas.get(k,{}))
+    for r in lista:
+        k=fb_clave_ruta(r);f=dict(fichas.get(k,{}))
         km,ini=ds.get(k,(None,None))
         f['km']=float(f.get('km') or km or 0);f['inicio']=ini
         if not f.get('provincia'):
-            nombre=' '+fb_normal(nombre_ruta)+' '
+            nombre=' '+fb_normal(r.get('nombre'))+' '
             f['provincia']=next((p for p in FB_PROVINCIAS if re.search(r'\b'+re.escape(fb_normal(p))+r'\b',nombre)),'')
         out[k]=f
     return out
-
-def fb_datos(lista):
-    return _fb_datos_claves(
-        tuple(fb_clave_ruta(r) for r in lista),
-        tuple(str(r.get('nombre') or '') for r in lista),
-    )
 
 def fb_filtrar(lista,tag):
     if st.session_state.pop(tag+'reset',False):
@@ -2039,7 +2017,7 @@ def fb_panel26(uid):
                 if foto and not fb_seguro(foto):st.error('Revisa la URL de la foto.')
                 else:
                     fb_tab(c,'fichas').upsert(dict(clave=k,provincia=p,tipo=tipo,via=via,nivel=nivel,km=km or None,minutos=m or None,foto=foto)).execute()
-                    fb_fichas.clear();fb_distancias.clear();_fb_datos_claves.clear();st.success('Ficha guardada.')
+                    fb_fichas.clear();fb_distancias.clear();st.success('Ficha guardada.')
     st.subheader('Ventajas confirmadas')
     with st.form('oferta26'):
         emp=st.text_input('Colaborador',max_chars=90).strip()
@@ -2174,99 +2152,11 @@ def fb_puerta(url):
             st.link_button('Continuar con Google →',url,type='primary',use_container_width=True)
     st.caption('Registro gratuito · Avisos opcionales · Clasificación voluntaria')
 
-# =========================================================
-# FIN DE AÑO 2026 — diseño temporal de la página principal
-# Para quitarlo tras Reyes: borrar esta función completa y sus
-# dos llamadas buscar «FIN DE AÑO 2026» (portada pública y
-# fb_mi_inicio). No toca ninguna otra función ni el CSS base.
-# =========================================================
-def mostrar_fin_de_ano_2026(cta_href="", cta_texto=""):
-    from zoneinfo import ZoneInfo
-    ahora = datetime.now(ZoneInfo("Europe/Madrid"))
-    meta = datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Madrid"))
-    if ahora < meta:
-        resto = meta - ahora
-        horas, resto_seg = divmod(int(resto.total_seconds()), 3600)
-        minutos = resto_seg // 60
-        cuenta = f"Faltan {horas} h {minutos:02d} min para las campanadas"
-        titular = "La última ruta de <em>2026</em><br>merece ser en familia"
-    else:
-        cuenta = "Ya estamos en 2027 · Feliz año nuevo, motero"
-        titular = "Primera ruta de <em>2027</em><br>¿salimos a rodar?"
-    uvas = "".join('<span class="fb-nye-uva"></span>' for _ in range(12))
-    cta = ""
-    if cta_href and cta_texto:
-        cta = (f'<a class="fb-nye-cta" href="{html.escape(cta_href, quote=True)}" '
-               f'target="_self">{html.escape(cta_texto)} →</a>')
-    st.markdown(f"""<style>
-body:has(.fb-nye) [data-testid="stMainBlockContainer"]{{padding-top:.35rem!important}}
-body:has(.fb-nye) [data-testid="stElementContainer"]:has(style:only-child),body:has(.fb-nye) [data-testid="stElementContainer"]:has(.fb-login-marker:only-child){{display:none!important}}
-.fb-nye{{position:relative;overflow:hidden;isolation:isolate;margin:0 0 22px;padding:clamp(24px,4vw,44px);border:1px solid rgba(255,212,0,.55);border-radius:25px;background:radial-gradient(ellipse 60% 90% at 88% 0%,rgba(255,212,0,.20),transparent 60%),radial-gradient(ellipse 45% 70% at 5% 110%,rgba(255,170,0,.12),transparent 60%),linear-gradient(135deg,#15110a 0%,#0c0e11 55%,#10131a 100%);color:#fff;font-family:system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.03)}}
-.fb-nye:before,.fb-nye:after{{content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:0}}
-.fb-nye:before{{width:340px;height:340px;right:-110px;top:-170px;background:repeating-conic-gradient(from 0deg,rgba(255,212,0,.5) 0deg 1.2deg,transparent 1.2deg 14deg);-webkit-mask:radial-gradient(circle,transparent 26%,#000 27%,transparent 68%);mask:radial-gradient(circle,transparent 26%,#000 27%,transparent 68%);animation:fbNyeGiro 26s linear infinite}}
-.fb-nye:after{{width:220px;height:220px;left:-80px;bottom:-130px;background:repeating-conic-gradient(from 20deg,rgba(255,240,170,.4) 0deg 1.2deg,transparent 1.2deg 18deg);-webkit-mask:radial-gradient(circle,transparent 24%,#000 25%,transparent 66%);mask:radial-gradient(circle,transparent 24%,#000 25%,transparent 66%);animation:fbNyeGiro 34s linear infinite reverse}}
-@keyframes fbNyeGiro{{to{{transform:rotate(360deg)}}}}
-.fb-nye-estrellas{{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 22%,#ffe98a 50%,transparent 51%),radial-gradient(1.6px 1.6px at 28% 68%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 46% 14%,#ffd400 50%,transparent 51%),radial-gradient(1.5px 1.5px at 63% 80%,#ffe98a 50%,transparent 51%),radial-gradient(2.2px 2.2px at 78% 30%,#fff 50%,transparent 51%),radial-gradient(1.6px 1.6px at 92% 62%,#ffd400 50%,transparent 51%),radial-gradient(1.4px 1.4px at 36% 40%,#fff 50%,transparent 51%),radial-gradient(1.8px 1.8px at 70% 52%,#ffe98a 50%,transparent 51%);animation:fbNyeBrillo 2.6s ease-in-out infinite alternate}}
-@keyframes fbNyeBrillo{{from{{opacity:.45}}to{{opacity:1}}}}
-.fb-nye-in{{position:relative;z-index:1;display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:center}}
-.fb-nye-kicker{{display:flex;align-items:center;gap:10px;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font-size:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}}
-.fb-nye-kicker:before{{content:"";width:30px;height:3px;background:#ffd400;border-radius:2px}}
-.fb-nye h2{{margin:14px 0 10px!important;padding:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:system-ui,sans-serif!important;font-size:clamp(36px,5.2vw,64px)!important;font-weight:850!important;line-height:1.04!important;letter-spacing:-.04em!important;text-align:left!important;text-shadow:none!important}}
-.fb-nye h2 em{{font-style:normal;background:linear-gradient(100deg,#ffd400 20%,#fff3b0 45%,#ffb300 70%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important}}
-.fb-nye p{{margin:0 0 16px!important;color:#d7dce3!important;-webkit-text-fill-color:#d7dce3!important;font-size:16px!important;line-height:1.55!important;max-width:520px}}
-.fb-nye-cta{{display:inline-flex;align-items:center;min-height:50px;padding:10px 20px;border-radius:13px;background:#ffd400;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important;font-weight:850;font-size:15px;text-decoration:none!important}}
-.fb-nye-cta:hover{{background:#ffe04c;text-decoration:none!important}}
-.fb-nye-reloj{{justify-self:center;text-align:center;padding:20px 18px;border:1px solid rgba(255,212,0,.4);border-radius:20px;background:rgba(10,12,16,.72);min-width:min(100%,250px)}}
-.fb-nye-anos{{font-size:clamp(30px,3.4vw,42px);font-weight:900;letter-spacing:-.03em;color:#fff!important;-webkit-text-fill-color:#fff!important}}
-.fb-nye-anos b{{color:#ffd400!important;-webkit-text-fill-color:#ffd400!important}}
-.fb-nye-anos span{{color:#8b95a1!important;-webkit-text-fill-color:#8b95a1!important;font-weight:600}}
-.fb-nye-cuenta{{margin:8px 0 14px;color:#ffd400!important;-webkit-text-fill-color:#ffd400!important;font-size:13px;font-weight:800;letter-spacing:.04em}}
-.fb-nye-uvas{{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}}
-.fb-nye-uva{{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9f99d,#65a30d 62%,#3f6212);box-shadow:inset 0 -2px 3px rgba(0,0,0,.35)}}
-.fb-nye-pie{{margin-top:12px;color:#aeb7c2!important;-webkit-text-fill-color:#aeb7c2!important;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}}
-.fb-nye-carretera{{position:absolute;left:0;right:0;bottom:14px;height:3px;z-index:0;opacity:.55;background:repeating-linear-gradient(90deg,#ffd400 0 34px,transparent 34px 58px);animation:fbNyeRoad 1.1s linear infinite}}
-@keyframes fbNyeRoad{{to{{background-position:58px 0}}}}
-.fb-nye-cta{{box-shadow:0 8px 26px rgba(255,212,0,.35);animation:fbNyePulso 2.2s ease-in-out infinite}}
-@keyframes fbNyePulso{{0%,100%{{box-shadow:0 8px 22px rgba(255,212,0,.28)}}50%{{box-shadow:0 8px 34px rgba(255,212,0,.55)}}}}
-@media(max-width:760px){{.fb-nye{{padding:22px 18px;border-radius:20px}}.fb-nye-in{{grid-template-columns:1fr;gap:16px}}.fb-nye-reloj{{justify-self:stretch}}.fb-nye p{{font-size:15px!important}}.fb-nye h2{{font-size:clamp(32px,9vw,40px)!important}}.fb-nye-reloj{{padding:14px 12px}}.fb-nye-cta{{width:100%;justify-content:center}}}}
-@media(prefers-reduced-motion:reduce){{.fb-nye:before,.fb-nye:after,.fb-nye-estrellas,.fb-nye-carretera,.fb-nye-cta{{animation:none}}}}
-</style>
-<section class="fb-nye" aria-label="Fin de Año 2026 en Family Bike">
-<div class="fb-nye-estrellas" aria-hidden="true"></div>
-<div class="fb-nye-carretera" aria-hidden="true"></div>
-<div class="fb-nye-in">
-<div>
-<div class="fb-nye-kicker">Fin de Año 2026 · Family Bike</div>
-<h2>{titular}</h2>
-<p>Despide el año como se merece: carretera, buena compañía y las 12 uvas con la moto ya guardada. Elige tu última ruta de 2026 o prepara la primera de 2027 con la comunidad.</p>
-{cta}
-</div>
-<div class="fb-nye-reloj">
-<div class="fb-nye-anos">2026 <span>→</span> <b>2027</b></div>
-<div class="fb-nye-cuenta">{cuenta}</div>
-<div class="fb-nye-uvas" aria-hidden="true">{uvas}</div>
-<div class="fb-nye-pie">12 uvas · 12 campanadas · 1 familia</div>
-</div>
-</div>
-</section>""", unsafe_allow_html=True)
-
 def fb_preparar(uid):
     try:
-        tok=st.session_state.get('access_token') or ''
-        huella=hashlib.sha256(tok.encode()).hexdigest()[:16]
-        cache_id=st.session_state.get('fb_identidad_cache')
-        if not (cache_id and cache_id[0]==huella and cache_id[1]==str(uid)
-                and time_module.monotonic()-cache_id[2]<120):
-            if fb_identidad(uid)!=str(uid):return None,{}
-            st.session_state['fb_identidad_cache']=(huella,str(uid),time_module.monotonic())
+        if fb_identidad(uid)!=str(uid):return None,{}
         c=fb_srv()
-        if c:
-            cache_info=st.session_state.get('fb_info_cache')
-            if cache_info and cache_info[0]==str(uid) and time_module.monotonic()-cache_info[1]<60:
-                return c,cache_info[2]
-            datos=fb_info(c,str(uid))
-            st.session_state['fb_info_cache']=(str(uid),time_module.monotonic(),datos)
-            return c,datos
+        if c:return c,fb_info(c,str(uid))
     except Exception as e:fb_log(e)
     return None,{}
 
@@ -2286,39 +2176,18 @@ if (
     and st.session_state.get("refresh_token")
 ):
     try:
-        _token_actual = st.session_state["access_token"]
-        _huella_token = hashlib.sha256(_token_actual.encode()).hexdigest()[:16]
-        _exp_token = 0
-        try:
-            _payload = _token_actual.split(".")[1]
-            _payload += "=" * (-len(_payload) % 4)
-            _exp_token = int(json.loads(base64.urlsafe_b64decode(_payload)).get("exp") or 0)
-        except Exception:
-            _exp_token = 0
-        _sesion_ya_validada = (
-            st.session_state.get("fb_sesion_validada") == _huella_token
-            and st.session_state.get("user_id")
-            and _exp_token - time_module.time() > 120
-        )
-        if _sesion_ya_validada:
-            # Mismo token ya verificado en esta sesión y aún vigente:
-            # se evita set_session + get_user (red) en cada rerun.
-            supabase.postgrest.auth(_token_actual)
-            autenticado = True
-            usuario_actual = None
-        else:
-            supabase.auth.set_session(
-                st.session_state["access_token"],
-                st.session_state["refresh_token"]
-            )
-            respuesta_usuario = supabase.auth.get_user()
-            usuario_actual = respuesta_usuario.user
-            st.session_state["user_id"] = usuario_actual.id
-            st.session_state["fb_sesion_validada"] = hashlib.sha256(
-                st.session_state["access_token"].encode()
-            ).hexdigest()[:16]
 
-        if usuario_actual is not None and not st.session_state.get("username"):
+        supabase.auth.set_session(
+            st.session_state["access_token"],
+            st.session_state["refresh_token"]
+        )
+
+        respuesta_usuario = supabase.auth.get_user()
+        usuario_actual = respuesta_usuario.user
+
+        st.session_state["user_id"] = usuario_actual.id
+
+        if not st.session_state.get("username"):
 
             metadata = getattr(
                 usuario_actual,
@@ -2865,7 +2734,6 @@ _FB_GPX = {
 
 import zlib as _fb_zlib
 
-@st.cache_data(ttl=3600, show_spinner=False, max_entries=64)
 def _fb_trazado_local(clave):
     meta, comprimido = _FB_GPX[clave]
     segmentos = []
@@ -2884,7 +2752,7 @@ def _fb_trazado_local(clave):
 
 
 
-@st.cache_data(ttl=600, show_spinner=False, max_entries=32)
+@st.cache_data(ttl=60, show_spinner=False, max_entries=32)
 def cargar_trazados(claves):
     trazados = {}
 
@@ -2977,52 +2845,6 @@ def mostrar_mapa_ruta(ruta, trazados, alto=220):
         st.caption(f"{km} km · Trayecto reconstruido con OpenStreetMap")
 
 
-def mostrar_vista_previa_ruta(ruta, trazados, alto=220):
-    """Trazado en SVG ligero para las tarjetas del catálogo.
-
-    Sustituye al iframe Leaflet (con teselas) en cada tarjeta: el mapa
-    interactivo completo se mantiene al abrir la ruta.
-    """
-    trazado = trazados.get(fb_clave_ruta(ruta))
-    if not trazado:
-        st.markdown('<div class="fb-mapa-pendiente">Esta ruta aún no tiene un trazado GPX</div>', unsafe_allow_html=True)
-        return
-    try:
-        segmentos = normalizar_trazado(trazado["segmentos"])
-    except (ValueError, KeyError, TypeError):
-        st.caption("El trayecto de esta ruta no está disponible.")
-        return
-    puntos = [punto for segmento in segmentos for punto in segmento]
-    if len(puntos) < 2:
-        st.caption("El trayecto de esta ruta no está disponible.")
-        return
-    lat_min = min(p[0] for p in puntos); lat_max = max(p[0] for p in puntos)
-    lon_min = min(p[1] for p in puntos); lon_max = max(p[1] for p in puntos)
-    ancho_lat = max(lat_max - lat_min, 1e-6); ancho_lon = max(lon_max - lon_min, 1e-6)
-    paso = max(1, len(puntos) // 180)
-    coords = []
-    for lat, lon in puntos[::paso]:
-        x = 8 + (lon - lon_min) / ancho_lon * 284
-        y = 8 + (lat_max - lat) / ancho_lat * 124
-        coords.append(f"{x:.1f},{y:.1f}")
-    if puntos[-1] not in puntos[::paso]:
-        lat, lon = puntos[-1]
-        coords.append(f"{8 + (lon - lon_min) / ancho_lon * 284:.1f},{8 + (lat_max - lat) / ancho_lat * 124:.1f}")
-    inicio = coords[0].split(","); fin = coords[-1].split(",")
-    st.markdown(
-        f'<div role="img" aria-label="Vista previa del trazado" style="height:{alto}px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#1d2a24,#12181d);border:1px solid #2c3a33">'
-        f'<svg viewBox="0 0 300 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block">'
-        f'<polyline points="{" ".join(coords)}" fill="none" stroke="#2fbf71" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'
-        f'<circle cx="{inicio[0]}" cy="{inicio[1]}" r="5" fill="#FFD400"/>'
-        f'<circle cx="{fin[0]}" cy="{fin[1]}" r="5" fill="#ffffff"/>'
-        f'</svg></div>',
-        unsafe_allow_html=True,
-    )
-    if "km" in trazado:
-        km = f'{trazado["km"]:.1f}'.replace(".", ",")
-        st.caption(f"{km} km · Trayecto reconstruido con OpenStreetMap")
-
-
 def descargar_gpx_ruta(ruta, trazados, contexto):
     clave = fb_clave_ruta(ruta)
     trazado = trazados.get(clave)
@@ -3048,12 +2870,9 @@ def descargar_gpx_ruta(ruta, trazados, contexto):
         for latitud, longitud in segmento:
             ElementTree.SubElement(tramo, "trkpt", lat=str(latitud), lon=str(longitud))
 
-    _cache_gpx = st.session_state.setdefault("fb_gpx_cache", {})
-    if clave not in _cache_gpx:
-        _cache_gpx[clave] = ElementTree.tostring(gpx, encoding="utf-8", xml_declaration=True)
     st.download_button(
         "Descargar GPX",
-        _cache_gpx[clave],
+        ElementTree.tostring(gpx, encoding="utf-8", xml_declaration=True),
         file_name="familybike-" + re.sub(r"[^a-zA-Z0-9_-]", "-", clave) + ".gpx",
         mime="application/gpx+xml",
         key=f"fb_gpx_{contexto}_{clave}",
@@ -3175,7 +2994,7 @@ def mostrar_catalogo_publico(clave_elegida, error_google, url_acceso):
         clave = fb_clave_ruta(ruta)
         with columnas[indice % len(columnas)]:
             with st.container(border=True):
-                mostrar_vista_previa_ruta(ruta, trazados)
+                mostrar_mapa_ruta(ruta, trazados)
                 st.markdown(
                     f'<div class="route-name">{escapar(ruta.get("nombre") or "Ruta motera")}</div>',
                     unsafe_allow_html=True,
@@ -3487,9 +3306,6 @@ def mostrar_legal_familybike():
 
 if not autenticado:
 
-    # FIN DE AÑO 2026: lo primero visible al entrar, sin scroll.
-    if not id_pegatina_compartida() and not clave_ruta_compartida() and st.query_params.get("catalogo") != "1":
-        mostrar_fin_de_ano_2026("?catalogo=1", "Ver rutas para despedir el año")  # FIN DE AÑO 2026
     fb_llegada()
     st.markdown("""<style>
     .fb26ir,.fb26ir:visited {display:flex;align-items:center;justify-content:center;min-height:54px;background:#eeff00!important;color:#101010!important;border-radius:12px;padding:12px;font-weight:850;text-decoration:none!important}
@@ -3500,30 +3316,6 @@ if not autenticado:
     pegatina_publica = id_pegatina_compartida()
     clave_compartida = clave_ruta_compartida()
     url_acceso_google = iniciar_google_oauth(ruta=clave_compartida)
-
-    if not pegatina_publica:
-        _invita_menu = ""
-        if st.session_state.get("fb26_ref"):
-            _invita_menu = "&amp;invita=" + st.session_state.fb26_ref
-        _en_catalogo = st.query_params.get("catalogo") == "1" or bool(clave_compartida)
-        st.markdown(
-            "<style>"
-            ".fb-menu-publico{position:sticky;top:0;z-index:990;display:flex;gap:7px;overflow-x:auto;padding:8px 0;margin-bottom:14px;background:#101419;scrollbar-width:none}"
-            ".fb-menu-publico::-webkit-scrollbar{display:none}"
-            ".fb-menu-publico a{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:24px;background:#1b2028;border:1px solid #3a434f;color:#fff!important;-webkit-text-fill-color:#fff!important;text-decoration:none!important;font:750 14px system-ui;white-space:nowrap}"
-            ".fb-menu-publico a:hover{border-color:#ffd400}"
-            ".fb-menu-publico a.activo{background:#ffd400;border-color:#ffd400;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}"
-            "@media(max-width:760px){.fb-menu-publico a{font-size:13px;padding:8px 11px}}"
-            "</style>"
-            '<nav class="fb-menu-publico" aria-label="Menú principal">'
-            + f'<a target="_self" class="{"activo" if not _en_catalogo else ""}" href="?{_invita_menu.removeprefix("&amp;")}">🏠 Inicio</a>'
-            + f'<a target="_self" class="{"activo" if _en_catalogo else ""}" href="?catalogo=1{_invita_menu}">🗺️ Rutas</a>'
-            + f'<a target="_self" href="?{_invita_menu.removeprefix("&amp;")}#muro-de-pegatinas">🏷️ Pegatinas</a>'
-            + f'<a target="_blank" rel="noopener noreferrer" href="{html.escape(url_acceso_google, quote=True)}">👤 Entrar</a>'
-            + f'<a target="_blank" rel="noopener" download href="{html.escape(FAMILYBIKE_APK_URL, quote=True)}">📱 Android</a>'
-            + "</nav>",
-            unsafe_allow_html=True,
-        )
 
     st.markdown('<span class="fb-login-marker"></span>', unsafe_allow_html=True)
 
@@ -3640,12 +3432,7 @@ else:
 # COMPROBAR SI ES ADMINISTRADOR
 # =========================================================
 
-_cache_admin = st.session_state.get("fb_admin_cache")
-if _cache_admin and _cache_admin[0] == str(usuario_id) and time_module.monotonic() - _cache_admin[1] < 120:
-    es_admin = _cache_admin[2]
-else:
-    es_admin = comprobar_es_admin(usuario_id)
-    st.session_state["fb_admin_cache"] = (str(usuario_id), time_module.monotonic(), es_admin)
+es_admin = comprobar_es_admin(usuario_id)
 
 # Si alguien intenta entrar manualmente en administración
 # sin estar registrado como administrador, se le devuelve al menú.
@@ -3664,19 +3451,16 @@ perfil_garaje = {}
 foto_moto_actual = None
 
 try:
-    _cache_perfil = st.session_state.get("fb_perfil_cache")
-    if _cache_perfil and _cache_perfil[0] == str(usuario_id) and time_module.monotonic() - _cache_perfil[1] < 300:
-        perfil_garaje = dict(_cache_perfil[2])
-    else:
-        respuesta_perfil = (
-            supabase.table("profiles")
-            .select("username,email_contacto")
-            .eq("id", usuario_id)
-            .maybe_single()
-            .execute()
-        )
-        perfil_garaje = (respuesta_perfil.data if respuesta_perfil is not None else None) or {}
-        st.session_state["fb_perfil_cache"] = (str(usuario_id), time_module.monotonic(), dict(perfil_garaje))
+
+    respuesta_perfil = (
+        supabase.table("profiles")
+        .select("username,email_contacto")
+        .eq("id", usuario_id)
+        .maybe_single()
+        .execute()
+    )
+
+    perfil_garaje = (respuesta_perfil.data if respuesta_perfil is not None else None) or {}
     foto_moto_actual = perfil_garaje.get("moto_foto_url")
     if perfil_garaje.get("username"):
         st.session_state["username"] = perfil_garaje["username"]
@@ -3704,43 +3488,6 @@ def fb_mi_ir(destino):
         st.session_state.pop("pegatina_compartida",None)
         st.session_state.pop("fb_ruta_elegida",None)
     st.rerun()
-
-
-def fb_menu_principal(seccion):
-    """Menú principal con acceso directo a cada función (sesión iniciada)."""
-    destinos = [
-        ("🏠 Inicio", "menu"),
-        ("🗺️ Rutas", "rutas"),
-        ("📅 Quedadas", "quedadas"),
-        ("🏷️ Pegatinas", "grupos"),
-        ("⭐ Mis rutas", "mis_rutas"),
-        ("🎁 Ventajas", "ventajas"),
-        ("👤 Perfil", "perfil"),
-    ]
-    st.markdown("""<style>
-.st-key-fbmenu26{position:sticky;top:0;z-index:990;background:#0c0e11;padding:8px 0;margin-bottom:14px}
-.st-key-fbmenu26 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;overflow-x:auto;gap:7px!important;padding-bottom:4px;scrollbar-width:none}
-.st-key-fbmenu26 [data-testid="stHorizontalBlock"]::-webkit-scrollbar{display:none}
-.st-key-fbmenu26 [data-testid="stColumn"]{flex:1 0 auto!important;min-width:104px!important;width:auto!important}
-.st-key-fbmenu26 .stButton button{min-height:46px!important;border-radius:24px!important;background:#1b2028!important;border:1px solid #3a434f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:8px 10px!important;white-space:nowrap}
-.st-key-fbmenu26 .stButton button p{font-size:14px!important;font-weight:750!important;white-space:nowrap}
-.st-key-fbmenu26 .stButton button:hover{border-color:#ffd400!important;background:#262e39!important}
-.st-key-fbmenu26 .stButton button[kind="primary"]{background:#ffd400!important;border-color:#ffd400!important;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}
-.st-key-fbmenu26 .stButton button[kind="primary"] p{color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}
-@media(max-width:760px){.st-key-fbmenu26 [data-testid="stColumn"]{min-width:96px!important}.st-key-fbmenu26 .stButton button p{font-size:13px!important}}
-</style>""", unsafe_allow_html=True)
-    with st.container(key="fbmenu26"):
-        columnas = st.columns(len(destinos), gap="small")
-        for columna, (etiqueta, destino) in zip(columnas, destinos):
-            with columna:
-                if st.button(
-                    etiqueta,
-                    key="fbmenu_" + destino,
-                    type="primary" if seccion == destino else "secondary",
-                    use_container_width=True,
-                ):
-                    if destino != seccion:
-                        fb_mi_ir(destino)
 
 
 def fb_mi_cabecera(nombre,seccion):
@@ -3800,8 +3547,6 @@ def fb_mi_cabecera(nombre,seccion):
 }
 </style>"""
     st.markdown(css.replace("__FOTO__",FOTO_PORTADA_URL if seccion=="menu" else ""),unsafe_allow_html=True)
-    if seccion=="menu":
-        mostrar_fin_de_ano_2026()  # FIN DE AÑO 2026: lo primero visible, antes de la cabecera
     with st.container(key="mi26nav"):
         marca,perfil,salir=st.columns([5,1.55,1.65],gap="small",vertical_alignment="center")
         with marca:
@@ -3816,7 +3561,6 @@ def fb_mi_cabecera(nombre,seccion):
             if st.button("Cerrar sesión",key="mi26salir",use_container_width=True):
                 cerrar_sesion()
                 st.rerun()
-    fb_menu_principal(seccion)
 
 
 def fb_mi_inicio(nombre,admin):
@@ -3916,7 +3660,6 @@ if st.session_state.get("seccion_activa") == "perfil":
                     if not filas or filas[0].get("username") != nombre_nuevo:
                         st.error("No se ha podido actualizar el perfil. Revisa las políticas RLS de Supabase.")
                     else:
-                        st.session_state.pop("fb_perfil_cache", None)
                         st.session_state["username"] = nombre_nuevo
                         st.session_state["aviso_perfil_actualizado"] = True
                         st.rerun()
@@ -4139,8 +3882,6 @@ def fb_panel_eliminar_publicadas(uid):
         return
     _fb_destacada_publica.clear()
     cargar_rutas_publicas.clear()
-    cargar_catalogo_rutas.clear()
-    _fb_datos_claves.clear()
     cargar_trazados.clear()
     fb_fichas.clear()
     st.session_state.pop("fb_cache_datos", None)
@@ -4149,7 +3890,6 @@ def fb_panel_eliminar_publicadas(uid):
     st.rerun()
 
 
-@st.cache_data(ttl=300, show_spinner=False)
 def cargar_catalogo_rutas(estricto=False):
     respuesta_rutas = (
         supabase.table("rutas")
@@ -4214,7 +3954,7 @@ if seccion in ('rutas','mis_rutas','ventajas'):
 rutas = []
 if seccion in {"rutas", "quedadas", "mis_rutas"}:
     try:
-        rutas = cargar_catalogo_rutas()
+        rutas = datos_de_sesion("catalogo", cargar_catalogo_rutas)
     except Exception:
         st.warning("No se han podido cargar las rutas desde Supabase.")
 
@@ -4415,7 +4155,7 @@ if st.session_state["seccion_activa"] == "rutas":
 
             with columnas[indice % 3], st.container(border=True):
 
-                mostrar_vista_previa_ruta(ruta, trazados)
+                mostrar_mapa_ruta(ruta, trazados)
 
                 st.markdown(
                     f"""
@@ -5817,7 +5557,6 @@ if st.session_state["seccion_activa"] == "administracion":
                                     )
                                     if respuesta.data:
                                         cargar_rutas_publicas.clear()
-                                        cargar_catalogo_rutas.clear()
                                         cargar_trazados.clear()
                                         st.rerun()
                                     else:
@@ -6324,7 +6063,6 @@ if st.session_state["seccion_activa"] == "administracion":
                             ).isoformat()
                         }).execute()
 
-                        cargar_noticias_activas.clear()
                         st.success("Noticia publicada correctamente.")
                         st.rerun()
 
@@ -6442,7 +6180,6 @@ if st.session_state["seccion_activa"] == "administracion":
                                             noticia_id
                                         ).execute()
 
-                                        cargar_noticias_activas.clear()
                                         st.success("Noticia actualizada.")
                                         st.rerun()
 
@@ -6476,7 +6213,6 @@ if st.session_state["seccion_activa"] == "administracion":
                                         noticia_id
                                     ).execute()
 
-                                    cargar_noticias_activas.clear()
                                     st.success("Noticia eliminada.")
                                     st.rerun()
 
