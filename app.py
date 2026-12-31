@@ -955,6 +955,13 @@ def cerrar_sesion():
         "fb_revision_negocio",
         "fb_negocio_publicado",
         "fb_busqueda_anterior",
+        "fb_sesion_validada",
+        "fb_identidad_cache",
+        "fb_info_cache",
+        "fb_perfil_cache",
+        "fb_admin_cache",
+        "fb_email_pref_ok",
+        "fb_gpx_cache",
     ]:
         st.session_state.pop(key, None)
 
@@ -1120,12 +1127,15 @@ def destinatarios_comunicado(cliente, administrativo=False):
 
 
 def panel_preferencia_email(usuario_id, perfil=False):
+    if not perfil and st.session_state.get("fb_email_pref_ok") == str(usuario_id):
+        return
     try:
         cliente = create_client(SUPABASE_URL, SUPABASE_KEY)
         cliente.postgrest.auth(st.session_state["access_token"])
         filas = cliente.table("familybike_consentimientos_email").select("aceptado,version").eq("usuario_id", usuario_id).execute().data or []
         actual = filas[0] if filas else None
         if not perfil and actual and actual["version"] == "2026-12-12":
+            st.session_state["fb_email_pref_ok"] = str(usuario_id)
             return
         def mostrar_opciones():
             if not perfil and hasattr(st, "dialog"):
@@ -1151,6 +1161,7 @@ def panel_preferencia_email(usuario_id, perfil=False):
                 except Exception:
                     st.error("No se ha podido guardar tu decisión. Inténtalo de nuevo.")
                 else:
+                    st.session_state["fb_email_pref_ok"] = str(usuario_id)
                     st.rerun()
         if perfil:
             with st.container(border=True):
@@ -1455,6 +1466,7 @@ def eliminar_archivo_storage(url, carpeta_permitida=None):
     return True
 
 
+@st.cache_data(ttl=120, show_spinner=False)
 def cargar_noticias_activas():
     respuesta = (
         supabase.table("familybike_noticias")
@@ -1504,7 +1516,7 @@ def mostrar_cartel_noticia(noticia):
 
 def mostrar_noticias_inicio():
     try:
-        noticias = datos_de_sesion("noticias_inicio", cargar_noticias_activas)
+        noticias = cargar_noticias_activas()
     except Exception:
         return
 
@@ -1672,14 +1684,16 @@ def fb_seguro(enlace,grupo=False):
         return not grupo or u.hostname in ('facebook.com','www.facebook.com','m.facebook.com','fb.com','chat.whatsapp.com','wa.me','www.instagram.com','instagram.com','t.me')
     except ValueError:return False
 
-_fb_cliente_servidor = None  # Exclusivo de esta ejecución de Streamlit
+@st.cache_resource(show_spinner=False)
+def _fb_cliente_servidor_cache(clave):
+    # Cliente de servidor compartido entre reruns: no lleva la sesión
+    # de ningún usuario, así que es seguro reutilizarlo.
+    return create_client(SUPABASE_URL, clave)
+
 def fb_srv():
     key=st.secrets.get('SUPABASE_SERVICE_ROLE_KEY')
     if not key:return None
-    global _fb_cliente_servidor
-    if _fb_cliente_servidor is None:
-        _fb_cliente_servidor = create_client(SUPABASE_URL,key)
-    return _fb_cliente_servidor
+    return _fb_cliente_servidor_cache(key)
 
 def fb_tab(c,t):
     return c.table('fb26_'+t)
@@ -1760,6 +1774,7 @@ def fb_marca(c,uid,ruta,datos,prefijo):
             if st.form_submit_button('Guardar cambios',use_container_width=True):
                 try:
                     fb_tab(c,'rutas').upsert(dict(uid=uid,clave=key,favorita=f,estado=est),on_conflict='uid,clave').execute()
+                    st.session_state.pop('fb_info_cache',None)
                 except Exception as e:
                     fb_log(e);st.error('No se pudo guardar. Vuelve a intentarlo.')
                 else:st.rerun()
@@ -1790,20 +1805,27 @@ def fb_distancias(claves):
             except (TypeError,KeyError,ValueError,IndexError):continue
     return res
 
-def fb_datos(lista):
+@st.cache_data(ttl=600,show_spinner=False,max_entries=8)
+def _fb_datos_claves(claves,nombres):
     try:fichas=fb_fichas()
     except Exception as e:fb_log(e);fichas={}
-    ds=fb_distancias(tuple(sorted(fb_clave_ruta(r) for r in lista)))
+    ds=fb_distancias(tuple(sorted(claves)))
     out={}
-    for r in lista:
-        k=fb_clave_ruta(r);f=dict(fichas.get(k,{}))
+    for k,nombre_ruta in zip(claves,nombres):
+        f=dict(fichas.get(k,{}))
         km,ini=ds.get(k,(None,None))
         f['km']=float(f.get('km') or km or 0);f['inicio']=ini
         if not f.get('provincia'):
-            nombre=' '+fb_normal(r.get('nombre'))+' '
+            nombre=' '+fb_normal(nombre_ruta)+' '
             f['provincia']=next((p for p in FB_PROVINCIAS if re.search(r'\b'+re.escape(fb_normal(p))+r'\b',nombre)),'')
         out[k]=f
     return out
+
+def fb_datos(lista):
+    return _fb_datos_claves(
+        tuple(fb_clave_ruta(r) for r in lista),
+        tuple(str(r.get('nombre') or '') for r in lista),
+    )
 
 def fb_filtrar(lista,tag):
     if st.session_state.pop(tag+'reset',False):
@@ -2017,7 +2039,7 @@ def fb_panel26(uid):
                 if foto and not fb_seguro(foto):st.error('Revisa la URL de la foto.')
                 else:
                     fb_tab(c,'fichas').upsert(dict(clave=k,provincia=p,tipo=tipo,via=via,nivel=nivel,km=km or None,minutos=m or None,foto=foto)).execute()
-                    fb_fichas.clear();fb_distancias.clear();st.success('Ficha guardada.')
+                    fb_fichas.clear();fb_distancias.clear();_fb_datos_claves.clear();st.success('Ficha guardada.')
     st.subheader('Ventajas confirmadas')
     with st.form('oferta26'):
         emp=st.text_input('Colaborador',max_chars=90).strip()
@@ -2230,9 +2252,21 @@ body:has(.fb-nye) [data-testid="stElementContainer"]:has(style:only-child),body:
 
 def fb_preparar(uid):
     try:
-        if fb_identidad(uid)!=str(uid):return None,{}
+        tok=st.session_state.get('access_token') or ''
+        huella=hashlib.sha256(tok.encode()).hexdigest()[:16]
+        cache_id=st.session_state.get('fb_identidad_cache')
+        if not (cache_id and cache_id[0]==huella and cache_id[1]==str(uid)
+                and time_module.monotonic()-cache_id[2]<120):
+            if fb_identidad(uid)!=str(uid):return None,{}
+            st.session_state['fb_identidad_cache']=(huella,str(uid),time_module.monotonic())
         c=fb_srv()
-        if c:return c,fb_info(c,str(uid))
+        if c:
+            cache_info=st.session_state.get('fb_info_cache')
+            if cache_info and cache_info[0]==str(uid) and time_module.monotonic()-cache_info[1]<60:
+                return c,cache_info[2]
+            datos=fb_info(c,str(uid))
+            st.session_state['fb_info_cache']=(str(uid),time_module.monotonic(),datos)
+            return c,datos
     except Exception as e:fb_log(e)
     return None,{}
 
@@ -2252,18 +2286,39 @@ if (
     and st.session_state.get("refresh_token")
 ):
     try:
-
-        supabase.auth.set_session(
-            st.session_state["access_token"],
-            st.session_state["refresh_token"]
+        _token_actual = st.session_state["access_token"]
+        _huella_token = hashlib.sha256(_token_actual.encode()).hexdigest()[:16]
+        _exp_token = 0
+        try:
+            _payload = _token_actual.split(".")[1]
+            _payload += "=" * (-len(_payload) % 4)
+            _exp_token = int(json.loads(base64.urlsafe_b64decode(_payload)).get("exp") or 0)
+        except Exception:
+            _exp_token = 0
+        _sesion_ya_validada = (
+            st.session_state.get("fb_sesion_validada") == _huella_token
+            and st.session_state.get("user_id")
+            and _exp_token - time_module.time() > 120
         )
+        if _sesion_ya_validada:
+            # Mismo token ya verificado en esta sesión y aún vigente:
+            # se evita set_session + get_user (red) en cada rerun.
+            supabase.postgrest.auth(_token_actual)
+            autenticado = True
+            usuario_actual = None
+        else:
+            supabase.auth.set_session(
+                st.session_state["access_token"],
+                st.session_state["refresh_token"]
+            )
+            respuesta_usuario = supabase.auth.get_user()
+            usuario_actual = respuesta_usuario.user
+            st.session_state["user_id"] = usuario_actual.id
+            st.session_state["fb_sesion_validada"] = hashlib.sha256(
+                st.session_state["access_token"].encode()
+            ).hexdigest()[:16]
 
-        respuesta_usuario = supabase.auth.get_user()
-        usuario_actual = respuesta_usuario.user
-
-        st.session_state["user_id"] = usuario_actual.id
-
-        if not st.session_state.get("username"):
+        if usuario_actual is not None and not st.session_state.get("username"):
 
             metadata = getattr(
                 usuario_actual,
@@ -2810,6 +2865,7 @@ _FB_GPX = {
 
 import zlib as _fb_zlib
 
+@st.cache_data(ttl=3600, show_spinner=False, max_entries=64)
 def _fb_trazado_local(clave):
     meta, comprimido = _FB_GPX[clave]
     segmentos = []
@@ -2828,7 +2884,7 @@ def _fb_trazado_local(clave):
 
 
 
-@st.cache_data(ttl=60, show_spinner=False, max_entries=32)
+@st.cache_data(ttl=600, show_spinner=False, max_entries=32)
 def cargar_trazados(claves):
     trazados = {}
 
@@ -2921,6 +2977,52 @@ def mostrar_mapa_ruta(ruta, trazados, alto=220):
         st.caption(f"{km} km · Trayecto reconstruido con OpenStreetMap")
 
 
+def mostrar_vista_previa_ruta(ruta, trazados, alto=220):
+    """Trazado en SVG ligero para las tarjetas del catálogo.
+
+    Sustituye al iframe Leaflet (con teselas) en cada tarjeta: el mapa
+    interactivo completo se mantiene al abrir la ruta.
+    """
+    trazado = trazados.get(fb_clave_ruta(ruta))
+    if not trazado:
+        st.markdown('<div class="fb-mapa-pendiente">Esta ruta aún no tiene un trazado GPX</div>', unsafe_allow_html=True)
+        return
+    try:
+        segmentos = normalizar_trazado(trazado["segmentos"])
+    except (ValueError, KeyError, TypeError):
+        st.caption("El trayecto de esta ruta no está disponible.")
+        return
+    puntos = [punto for segmento in segmentos for punto in segmento]
+    if len(puntos) < 2:
+        st.caption("El trayecto de esta ruta no está disponible.")
+        return
+    lat_min = min(p[0] for p in puntos); lat_max = max(p[0] for p in puntos)
+    lon_min = min(p[1] for p in puntos); lon_max = max(p[1] for p in puntos)
+    ancho_lat = max(lat_max - lat_min, 1e-6); ancho_lon = max(lon_max - lon_min, 1e-6)
+    paso = max(1, len(puntos) // 180)
+    coords = []
+    for lat, lon in puntos[::paso]:
+        x = 8 + (lon - lon_min) / ancho_lon * 284
+        y = 8 + (lat_max - lat) / ancho_lat * 124
+        coords.append(f"{x:.1f},{y:.1f}")
+    if puntos[-1] not in puntos[::paso]:
+        lat, lon = puntos[-1]
+        coords.append(f"{8 + (lon - lon_min) / ancho_lon * 284:.1f},{8 + (lat_max - lat) / ancho_lat * 124:.1f}")
+    inicio = coords[0].split(","); fin = coords[-1].split(",")
+    st.markdown(
+        f'<div role="img" aria-label="Vista previa del trazado" style="height:{alto}px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#1d2a24,#12181d);border:1px solid #2c3a33">'
+        f'<svg viewBox="0 0 300 140" preserveAspectRatio="none" style="width:100%;height:100%;display:block">'
+        f'<polyline points="{" ".join(coords)}" fill="none" stroke="#2fbf71" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<circle cx="{inicio[0]}" cy="{inicio[1]}" r="5" fill="#FFD400"/>'
+        f'<circle cx="{fin[0]}" cy="{fin[1]}" r="5" fill="#ffffff"/>'
+        f'</svg></div>',
+        unsafe_allow_html=True,
+    )
+    if "km" in trazado:
+        km = f'{trazado["km"]:.1f}'.replace(".", ",")
+        st.caption(f"{km} km · Trayecto reconstruido con OpenStreetMap")
+
+
 def descargar_gpx_ruta(ruta, trazados, contexto):
     clave = fb_clave_ruta(ruta)
     trazado = trazados.get(clave)
@@ -2946,9 +3048,12 @@ def descargar_gpx_ruta(ruta, trazados, contexto):
         for latitud, longitud in segmento:
             ElementTree.SubElement(tramo, "trkpt", lat=str(latitud), lon=str(longitud))
 
+    _cache_gpx = st.session_state.setdefault("fb_gpx_cache", {})
+    if clave not in _cache_gpx:
+        _cache_gpx[clave] = ElementTree.tostring(gpx, encoding="utf-8", xml_declaration=True)
     st.download_button(
         "Descargar GPX",
-        ElementTree.tostring(gpx, encoding="utf-8", xml_declaration=True),
+        _cache_gpx[clave],
         file_name="familybike-" + re.sub(r"[^a-zA-Z0-9_-]", "-", clave) + ".gpx",
         mime="application/gpx+xml",
         key=f"fb_gpx_{contexto}_{clave}",
@@ -3070,7 +3175,7 @@ def mostrar_catalogo_publico(clave_elegida, error_google, url_acceso):
         clave = fb_clave_ruta(ruta)
         with columnas[indice % len(columnas)]:
             with st.container(border=True):
-                mostrar_mapa_ruta(ruta, trazados)
+                mostrar_vista_previa_ruta(ruta, trazados)
                 st.markdown(
                     f'<div class="route-name">{escapar(ruta.get("nombre") or "Ruta motera")}</div>',
                     unsafe_allow_html=True,
@@ -3396,6 +3501,30 @@ if not autenticado:
     clave_compartida = clave_ruta_compartida()
     url_acceso_google = iniciar_google_oauth(ruta=clave_compartida)
 
+    if not pegatina_publica:
+        _invita_menu = ""
+        if st.session_state.get("fb26_ref"):
+            _invita_menu = "&amp;invita=" + st.session_state.fb26_ref
+        _en_catalogo = st.query_params.get("catalogo") == "1" or bool(clave_compartida)
+        st.markdown(
+            "<style>"
+            ".fb-menu-publico{position:sticky;top:0;z-index:990;display:flex;gap:7px;overflow-x:auto;padding:8px 0;margin-bottom:14px;background:#101419;scrollbar-width:none}"
+            ".fb-menu-publico::-webkit-scrollbar{display:none}"
+            ".fb-menu-publico a{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:24px;background:#1b2028;border:1px solid #3a434f;color:#fff!important;-webkit-text-fill-color:#fff!important;text-decoration:none!important;font:750 14px system-ui;white-space:nowrap}"
+            ".fb-menu-publico a:hover{border-color:#ffd400}"
+            ".fb-menu-publico a.activo{background:#ffd400;border-color:#ffd400;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}"
+            "@media(max-width:760px){.fb-menu-publico a{font-size:13px;padding:8px 11px}}"
+            "</style>"
+            '<nav class="fb-menu-publico" aria-label="Menú principal">'
+            + f'<a target="_self" class="{"activo" if not _en_catalogo else ""}" href="?{_invita_menu.removeprefix("&amp;")}">🏠 Inicio</a>'
+            + f'<a target="_self" class="{"activo" if _en_catalogo else ""}" href="?catalogo=1{_invita_menu}">🗺️ Rutas</a>'
+            + f'<a target="_self" href="?{_invita_menu.removeprefix("&amp;")}#muro-de-pegatinas">🏷️ Pegatinas</a>'
+            + f'<a target="_blank" rel="noopener noreferrer" href="{html.escape(url_acceso_google, quote=True)}">👤 Entrar</a>'
+            + f'<a target="_blank" rel="noopener" download href="{html.escape(FAMILYBIKE_APK_URL, quote=True)}">📱 Android</a>'
+            + "</nav>",
+            unsafe_allow_html=True,
+        )
+
     st.markdown('<span class="fb-login-marker"></span>', unsafe_allow_html=True)
 
     if pegatina_publica and not clave_compartida:
@@ -3511,7 +3640,12 @@ else:
 # COMPROBAR SI ES ADMINISTRADOR
 # =========================================================
 
-es_admin = comprobar_es_admin(usuario_id)
+_cache_admin = st.session_state.get("fb_admin_cache")
+if _cache_admin and _cache_admin[0] == str(usuario_id) and time_module.monotonic() - _cache_admin[1] < 120:
+    es_admin = _cache_admin[2]
+else:
+    es_admin = comprobar_es_admin(usuario_id)
+    st.session_state["fb_admin_cache"] = (str(usuario_id), time_module.monotonic(), es_admin)
 
 # Si alguien intenta entrar manualmente en administración
 # sin estar registrado como administrador, se le devuelve al menú.
@@ -3530,16 +3664,19 @@ perfil_garaje = {}
 foto_moto_actual = None
 
 try:
-
-    respuesta_perfil = (
-        supabase.table("profiles")
-        .select("username,email_contacto")
-        .eq("id", usuario_id)
-        .maybe_single()
-        .execute()
-    )
-
-    perfil_garaje = (respuesta_perfil.data if respuesta_perfil is not None else None) or {}
+    _cache_perfil = st.session_state.get("fb_perfil_cache")
+    if _cache_perfil and _cache_perfil[0] == str(usuario_id) and time_module.monotonic() - _cache_perfil[1] < 300:
+        perfil_garaje = dict(_cache_perfil[2])
+    else:
+        respuesta_perfil = (
+            supabase.table("profiles")
+            .select("username,email_contacto")
+            .eq("id", usuario_id)
+            .maybe_single()
+            .execute()
+        )
+        perfil_garaje = (respuesta_perfil.data if respuesta_perfil is not None else None) or {}
+        st.session_state["fb_perfil_cache"] = (str(usuario_id), time_module.monotonic(), dict(perfil_garaje))
     foto_moto_actual = perfil_garaje.get("moto_foto_url")
     if perfil_garaje.get("username"):
         st.session_state["username"] = perfil_garaje["username"]
@@ -3567,6 +3704,43 @@ def fb_mi_ir(destino):
         st.session_state.pop("pegatina_compartida",None)
         st.session_state.pop("fb_ruta_elegida",None)
     st.rerun()
+
+
+def fb_menu_principal(seccion):
+    """Menú principal con acceso directo a cada función (sesión iniciada)."""
+    destinos = [
+        ("🏠 Inicio", "menu"),
+        ("🗺️ Rutas", "rutas"),
+        ("📅 Quedadas", "quedadas"),
+        ("🏷️ Pegatinas", "grupos"),
+        ("⭐ Mis rutas", "mis_rutas"),
+        ("🎁 Ventajas", "ventajas"),
+        ("👤 Perfil", "perfil"),
+    ]
+    st.markdown("""<style>
+.st-key-fbmenu26{position:sticky;top:0;z-index:990;background:#0c0e11;padding:8px 0;margin-bottom:14px}
+.st-key-fbmenu26 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;overflow-x:auto;gap:7px!important;padding-bottom:4px;scrollbar-width:none}
+.st-key-fbmenu26 [data-testid="stHorizontalBlock"]::-webkit-scrollbar{display:none}
+.st-key-fbmenu26 [data-testid="stColumn"]{flex:1 0 auto!important;min-width:104px!important;width:auto!important}
+.st-key-fbmenu26 .stButton button{min-height:46px!important;border-radius:24px!important;background:#1b2028!important;border:1px solid #3a434f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:8px 10px!important;white-space:nowrap}
+.st-key-fbmenu26 .stButton button p{font-size:14px!important;font-weight:750!important;white-space:nowrap}
+.st-key-fbmenu26 .stButton button:hover{border-color:#ffd400!important;background:#262e39!important}
+.st-key-fbmenu26 .stButton button[kind="primary"]{background:#ffd400!important;border-color:#ffd400!important;color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}
+.st-key-fbmenu26 .stButton button[kind="primary"] p{color:#0b0c0e!important;-webkit-text-fill-color:#0b0c0e!important}
+@media(max-width:760px){.st-key-fbmenu26 [data-testid="stColumn"]{min-width:96px!important}.st-key-fbmenu26 .stButton button p{font-size:13px!important}}
+</style>""", unsafe_allow_html=True)
+    with st.container(key="fbmenu26"):
+        columnas = st.columns(len(destinos), gap="small")
+        for columna, (etiqueta, destino) in zip(columnas, destinos):
+            with columna:
+                if st.button(
+                    etiqueta,
+                    key="fbmenu_" + destino,
+                    type="primary" if seccion == destino else "secondary",
+                    use_container_width=True,
+                ):
+                    if destino != seccion:
+                        fb_mi_ir(destino)
 
 
 def fb_mi_cabecera(nombre,seccion):
@@ -3642,6 +3816,7 @@ def fb_mi_cabecera(nombre,seccion):
             if st.button("Cerrar sesión",key="mi26salir",use_container_width=True):
                 cerrar_sesion()
                 st.rerun()
+    fb_menu_principal(seccion)
 
 
 def fb_mi_inicio(nombre,admin):
@@ -3741,6 +3916,7 @@ if st.session_state.get("seccion_activa") == "perfil":
                     if not filas or filas[0].get("username") != nombre_nuevo:
                         st.error("No se ha podido actualizar el perfil. Revisa las políticas RLS de Supabase.")
                     else:
+                        st.session_state.pop("fb_perfil_cache", None)
                         st.session_state["username"] = nombre_nuevo
                         st.session_state["aviso_perfil_actualizado"] = True
                         st.rerun()
@@ -3963,6 +4139,8 @@ def fb_panel_eliminar_publicadas(uid):
         return
     _fb_destacada_publica.clear()
     cargar_rutas_publicas.clear()
+    cargar_catalogo_rutas.clear()
+    _fb_datos_claves.clear()
     cargar_trazados.clear()
     fb_fichas.clear()
     st.session_state.pop("fb_cache_datos", None)
@@ -3971,6 +4149,7 @@ def fb_panel_eliminar_publicadas(uid):
     st.rerun()
 
 
+@st.cache_data(ttl=300, show_spinner=False)
 def cargar_catalogo_rutas(estricto=False):
     respuesta_rutas = (
         supabase.table("rutas")
@@ -4035,7 +4214,7 @@ if seccion in ('rutas','mis_rutas','ventajas'):
 rutas = []
 if seccion in {"rutas", "quedadas", "mis_rutas"}:
     try:
-        rutas = datos_de_sesion("catalogo", cargar_catalogo_rutas)
+        rutas = cargar_catalogo_rutas()
     except Exception:
         st.warning("No se han podido cargar las rutas desde Supabase.")
 
@@ -4236,7 +4415,7 @@ if st.session_state["seccion_activa"] == "rutas":
 
             with columnas[indice % 3], st.container(border=True):
 
-                mostrar_mapa_ruta(ruta, trazados)
+                mostrar_vista_previa_ruta(ruta, trazados)
 
                 st.markdown(
                     f"""
@@ -5638,6 +5817,7 @@ if st.session_state["seccion_activa"] == "administracion":
                                     )
                                     if respuesta.data:
                                         cargar_rutas_publicas.clear()
+                                        cargar_catalogo_rutas.clear()
                                         cargar_trazados.clear()
                                         st.rerun()
                                     else:
@@ -6144,6 +6324,7 @@ if st.session_state["seccion_activa"] == "administracion":
                             ).isoformat()
                         }).execute()
 
+                        cargar_noticias_activas.clear()
                         st.success("Noticia publicada correctamente.")
                         st.rerun()
 
@@ -6261,6 +6442,7 @@ if st.session_state["seccion_activa"] == "administracion":
                                             noticia_id
                                         ).execute()
 
+                                        cargar_noticias_activas.clear()
                                         st.success("Noticia actualizada.")
                                         st.rerun()
 
@@ -6294,6 +6476,7 @@ if st.session_state["seccion_activa"] == "administracion":
                                         noticia_id
                                     ).execute()
 
+                                    cargar_noticias_activas.clear()
                                     st.success("Noticia eliminada.")
                                     st.rerun()
 
