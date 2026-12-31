@@ -2526,8 +2526,41 @@ def miniatura_mural(contenido):
     return base64.b64encode(salida.getvalue()).decode("ascii")
 
 
+def mostrar_dedo_muro():
+    """Dibujo de un dedo señalando el muro de pegatinas (solo en el muro)."""
+    st.markdown(
+        """<style>
+.fb-dedo-muro{display:flex;align-items:center;justify-content:center;gap:14px;max-width:560px;margin:2px auto 14px;padding:12px 18px;border:2px solid #ffd400;border-radius:20px;background:linear-gradient(135deg,#191d23,#0c0e11 65%);box-shadow:0 0 0 4px rgba(255,212,0,.14),0 10px 28px rgba(0,0,0,.45);text-align:left}
+.fb-dedo-muro svg{width:92px;height:auto;flex:0 0 auto;animation:fb-dedo-senalando 1.15s ease-in-out infinite}
+.fb-dedo-muro .fb-dedo-texto{color:#fff;line-height:1.08}
+.fb-dedo-muro .fb-dedo-aqui{display:block;color:#ffd400;font-size:clamp(2rem,8vw,3.4rem);font-weight:1000;letter-spacing:.02em;text-shadow:0 3px 0 #000}
+.fb-dedo-muro .fb-dedo-sub{display:block;margin-top:4px;color:#f0f1e9;font-size:clamp(.95rem,3.6vw,1.15rem);font-weight:800}
+@keyframes fb-dedo-senalando{0%,100%{transform:translateY(-5px)}50%{transform:translateY(7px)}}
+@media (max-width:640px){.fb-dedo-muro{gap:10px;padding:10px 12px;border-radius:16px}.fb-dedo-muro svg{width:72px}}
+@media (prefers-reduced-motion:reduce){.fb-dedo-muro svg{animation:none}}
+</style>
+<div class="fb-dedo-muro" role="img" aria-label="Una mano señalando hacia abajo: pega tu pegatina aquí">
+<svg viewBox="0 0 200 228" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M28 58l-14 22M172 58l14 22M100 6v24" stroke="#ffd400" stroke-width="8" stroke-linecap="round"/>
+<rect x="52" y="26" width="96" height="38" rx="12" fill="#ffd400" stroke="#111" stroke-width="6"/>
+<rect x="52" y="52" width="96" height="12" fill="#111"/>
+<path d="M58 64v34c0 24 16 40 42 40s42-16 42-40V64z" fill="#f6c177" stroke="#111" stroke-width="6" stroke-linejoin="round"/>
+<path d="M58 92c-18-4-30 8-28 24 2 15 16 22 30 17" fill="#f6c177" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+<circle cx="70" cy="132" r="15" fill="#f6c177" stroke="#111" stroke-width="6"/>
+<circle cx="130" cy="132" r="15" fill="#f6c177" stroke="#111" stroke-width="6"/>
+<path d="M86 118v72c0 13 28 13 28 0v-72z" fill="#f6c177" stroke="#111" stroke-width="6" stroke-linejoin="round"/>
+<ellipse cx="100" cy="188" rx="8" ry="11" fill="#ffe3c2" stroke="#111" stroke-width="4"/>
+<path d="M72 216l28 10 28-10" fill="none" stroke="#ffd400" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<div class="fb-dedo-texto"><span class="fb-dedo-aqui">¡AQUÍ!</span><span class="fb-dedo-sub">Pega tu pegatina en el muro 👇</span></div>
+</div>""",
+        unsafe_allow_html=True,
+    )
+
+
 def mostrar_mural_publico(pegatina_id):
     with st.container(key="fb_muro_portada"):
+        mostrar_dedo_muro()
         st.markdown('<h2 id="muro-de-pegatinas">🏍️ Muro de pegatinas</h2>', unsafe_allow_html=True)
         st.caption("Comparte la pegatina de tu grupo sin registrarte.")
         if st.session_state.pop("mural_publico_publicado", False):
@@ -3318,18 +3351,20 @@ def _fb_menu_css(contenedor, base_columna, activa=None):
     ), unsafe_allow_html=True)
 
 
-def fb_menu_publico(activa, url_acceso):
-    """Menú de la portada sin sesión: completo sin deslizar (3+2 en móvil)."""
-    _fb_menu_css("fb_menu_publico", "30%")
+def fb_menu_publico(activa):
+    """Menú de la portada sin sesión: completo sin deslizar (2+2 en móvil).
+
+    Sin botón «Entrar»: justo debajo del menú ya está el iniciar sesión.
+    """
+    _fb_menu_css("fb_menu_publico", "45%")
     opciones = [
         ("inicio", "🏠 Inicio", FAMILYBIKE_PUBLIC_URL, "_self"),
         ("rutas", "🗺️ Rutas", "?catalogo=1", "_self"),
         ("muro", "🏷️ Muro de pegatinas", "?muro=1", "_self"),
-        ("entrar", "👤 Entrar", url_acceso, "_blank"),
         ("android", "📱 Android", FAMILYBIKE_APK_URL, "_blank"),
     ]
     with st.container(key="fb_menu_publico"):
-        for columna, (clave, texto, destino, target) in zip(st.columns(5, gap="small"), opciones):
+        for columna, (clave, texto, destino, target) in zip(st.columns(4, gap="small"), opciones):
             clases = "fb-menu-btn"
             if clave == "muro":
                 clases += " fb-menu-especial"
@@ -3404,14 +3439,13 @@ if not autenticado:
         st.stop()
 
     if st.query_params.get("muro") == "1":
-        fb_menu_publico("muro", url_acceso_google)
+        fb_menu_publico("muro")
         mostrar_mural_publico(None)
         mostrar_legal_familybike()
         st.stop()
 
     fb_menu_publico(
-        "rutas" if (clave_compartida or st.query_params.get("catalogo") == "1") else "inicio",
-        url_acceso_google,
+        "rutas" if (clave_compartida or st.query_params.get("catalogo") == "1") else "inicio"
     )
     url_proponer_ruta = html.escape(iniciar_google_oauth(proponer_ruta=True), quote=True)
     try:
@@ -5149,6 +5183,7 @@ if st.session_state["seccion_activa"] == "grupos":
         unsafe_allow_html=True,
     )
 
+    mostrar_dedo_muro()
     st.markdown("## 🏍️ Muro de pegatinas")
     st.caption("Comparte la pegatina de tu grupo en el muro de Family Bike.")
 
